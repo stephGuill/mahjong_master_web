@@ -1,44 +1,44 @@
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-INSERT INTO roles (code, label)
+CREATE DATABASE IF NOT EXISTS mahjong_master_web
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE mahjong_master_web;
+
+INSERT IGNORE INTO roles (code, label)
 VALUES
   ('player', 'Joueur'),
-  ('admin', 'Administrateur')
-ON CONFLICT (code) DO NOTHING;
+  ('admin', 'Administrateur');
 
-INSERT INTO reward_catalog (code, label, description)
+INSERT IGNORE INTO reward_catalog (code, label, description)
 VALUES
   ('joker', 'Joker', 'Retire automatiquement une paire libre'),
   ('shuffle', 'Melange', 'Remelange les tuiles restantes'),
   ('intuition', 'Intuition', 'Surligne une paire jouable'),
-  ('undo', 'Reprise', 'Restaure le coup precedent')
-ON CONFLICT (code) DO NOTHING;
+  ('undo', 'Reprise', 'Restaure le coup precedent');
 
-INSERT INTO users (username, email, password_hash, role, best_score, email_verified_at)
+INSERT IGNORE INTO users (username, email, password_hash, role, best_score, email_verified_at)
 VALUES (
   'admin',
   'admin@mahjong-master-web.local',
-  crypt('Admin123!', gen_salt('bf', 10)),
+  '$2a$10$9qFVUivCxqvaKMU80qE2ce.CDNzNpPMz8tGMoXq23.xqr1pQ1R0s2',
   'admin',
   0,
   NOW()
-)
-ON CONFLICT (email) DO NOTHING;
+);
 
-INSERT INTO user_roles (user_id, role_id)
+INSERT IGNORE INTO user_roles (user_id, role_id)
 SELECT u.id, r.id
 FROM users u
 JOIN roles r ON r.code = 'admin'
-WHERE u.email = 'admin@mahjong-master-web.local'
-ON CONFLICT (user_id, role_id) DO NOTHING;
+WHERE u.email = 'admin@mahjong-master-web.local';
 
-INSERT INTO user_progress (user_id, current_level, max_level, total_score, total_games, total_duration_seconds)
+INSERT IGNORE INTO user_progress (user_id, current_level, max_level, total_score, total_games, total_duration_seconds)
 SELECT u.id, 1, 1, 0, 0, 0
 FROM users u
-WHERE u.email = 'admin@mahjong-master-web.local'
-ON CONFLICT (user_id) DO NOTHING;
+WHERE u.email = 'admin@mahjong-master-web.local';
 
-INSERT INTO user_reward_balances (user_id, reward_id, quantity)
+INSERT IGNORE INTO user_reward_balances (user_id, reward_id, quantity)
 SELECT u.id, rc.id,
   CASE rc.code
     WHEN 'joker' THEN 1
@@ -49,8 +49,7 @@ SELECT u.id, rc.id,
   END
 FROM users u
 CROSS JOIN reward_catalog rc
-WHERE u.email = 'admin@mahjong-master-web.local'
-ON CONFLICT (user_id, reward_id) DO NOTHING;
+WHERE u.email = 'admin@mahjong-master-web.local';
 
 INSERT INTO questions (level, question, option_a, option_b, option_c, option_d, correct_option, explanation)
 VALUES
@@ -103,5 +102,4 @@ VALUES
     'Trigger',
     'C',
     'Une relation many-to-many utilise une table de jointure.'
-  )
-ON CONFLICT DO NOTHING;
+  );
