@@ -1,4 +1,5 @@
 // Marque visuelle reutilisable sur l'accueil et les sections d'identite.
+// Elle sert de repere graphique stable dans les pages de presentation.
 /**
  * Signature visuelle compacte du produit.
  * @returns {JSX.Element}

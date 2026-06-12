@@ -1,4 +1,5 @@
 // Reglages d'equilibrage gameplay centralises par profil.
+// Les profils modifient la densite des quiz, les recompenses et les penalites.
 const CASUAL = {
   quizCountByLevel(level) {
     if (level <= 2) return 3;
@@ -106,6 +107,7 @@ export const TUNING_PROFILES = {
   hardcore: HARDCORE
 };
 
+// Liste simple pour alimenter le select du moteur de jeu.
 export const PROFILE_OPTIONS = [
   { id: "casual", label: "Casual" },
   { id: "standard", label: "Standard" },
@@ -118,6 +120,7 @@ export const PROFILE_OPTIONS = [
  * @returns {typeof STANDARD}
  */
 export function getTuningProfile(profileId) {
+  // Repli sur STANDARD si l'identifiant stocke est absent ou invalide.
   return TUNING_PROFILES[profileId] || STANDARD;
 }
 

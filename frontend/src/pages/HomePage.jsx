@@ -1,4 +1,5 @@
 // Page d'accueil type lobby: navigation, preview gameplay et apercu classement.
+// Le but est de donner une lecture rapide des modes de jeu et des raccourcis.
 import { Link } from "react-router-dom";
 import LogoMark from "../components/LogoMark.jsx";
 
@@ -16,6 +17,7 @@ const ladderRows = [
 export default function HomePage() {
   return (
     <section className="home-shell stack-16">
+      {/* Bloc hero qui presente l'identite visuelle et le positionnement du jeu. */}
       <article className="card hero-fixed v2-appear stack-16">
         <LogoMark />
         <h1 className="baseline-title font-title text-3xl md:text-5xl" style={{ color: "#0f4d47" }}>
@@ -27,6 +29,7 @@ export default function HomePage() {
         </p>
       </article>
 
+      {/* Trois panneaux: menu, core gameplay et ladder. */}
       <div className="lobby-wrap v2-appear">
         <article className="game-frame corner-deco panel-menu">
           <div className="ornament-corners" aria-hidden="true">
@@ -198,6 +201,7 @@ export default function HomePage() {
         </article>
       </div>
 
+      {/* Cartes de synthese pour rappeler les deux modes de jeu et le bonus quiz. */}
       <div className="bottom-fixed-grid">
         <div className="card bottom-fixed-card v2-appear">
           <p className="font-title text-xl" style={{ color: "#6f3d22" }}>Mode Invite</p>

@@ -7,6 +7,7 @@ import { apiFetch } from "../services/api.js";
  * @returns {JSX.Element}
  */
 export default function ProfilePage() {
+  // Les donnees utilisateur viennent de la session navigateur, pas d'un store global.
   const user = JSON.parse(localStorage.getItem("mmw_user") || "null");
   const token = localStorage.getItem("mmw_token");
   const [emails, setEmails] = useState("");
@@ -29,6 +30,7 @@ export default function ProfilePage() {
     setInviteStatus("Envoi des invitations...");
 
     try {
+      // L'utilisateur peut coller plusieurs adresses separees par virgule, point-virgule ou retour ligne.
       const recipients = emails
         .split(/[\n,;]+/)
         .map((value) => value.trim())

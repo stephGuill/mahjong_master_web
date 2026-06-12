@@ -21,6 +21,7 @@ export default function InvitePage() {
     let active = true;
 
     async function validateInvite() {
+      // Sans token, on ne peut pas activer le parcours de test.
       if (!token) {
         setStatus("Lien d'invitation incomplet.");
         return;

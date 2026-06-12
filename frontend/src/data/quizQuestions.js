@@ -1,4 +1,5 @@
 // Banque locale de questions par niveau; utilisee par le moteur de tuiles quiz.
+// Les questions sont ordonnees par niveau de difficulte croissant pour faciliter le picking.
 export const quizQuestions = [
   {
     id: 1,

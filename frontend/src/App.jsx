@@ -12,6 +12,7 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import FaqPage from "./pages/FaqPage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
 
+// Navigation principale reutilisee par le header desktop et le panneau mobile.
 const links = [
   { to: "/", label: "Accueil" },
   { to: "/play", label: "Jouer" },
@@ -30,13 +31,14 @@ export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
 
+  // A chaque navigation, on referme le panneau mobile pour garder l'interface propre.
   useEffect(() => {
-    // A chaque changement de page, on ferme le menu mobile pour eviter les incoherences.
     setIsMenuOpen(false);
   }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-scene text-ink">
+      {/* Bandeau haut de page: identité + navigation principale. */}
       <header className="wood-strip sticky top-0 z-20 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-8">
           <NavLink to="/" className="flex items-center gap-2 font-title text-xl tracking-wide text-amber-100 baseline-tight">
@@ -76,6 +78,7 @@ export default function App() {
         </div>
       </header>
 
+      {/* Volet mobile superpose quand l'utilisateur ouvre le menu. */}
       {isMenuOpen && (
         <div className="mobile-overlay lg:hidden" onClick={() => setIsMenuOpen(false)}>
           <aside className="mobile-sidebar" onClick={(event) => event.stopPropagation()}>
@@ -107,6 +110,7 @@ export default function App() {
       )}
 
       {/* Router principal de l'application cote client. */}
+      {/* Zone principale: chaque route charge une page distincte. */}
       <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
         <Routes>
           <Route path="/" element={<HomePage />} />

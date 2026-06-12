@@ -8,6 +8,7 @@ import MahjongBoard from "../components/MahjongBoard.jsx";
 export default function PlayPage() {
   return (
     <section className="space-y-4">
+      {/* Encadré d'introduction avant le plateau interactif. */}
       <article className="card">
         <h1 className="section-title">Salon de jeu</h1>
         <p className="status-text">

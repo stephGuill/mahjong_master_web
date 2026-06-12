@@ -1,4 +1,5 @@
 // Definir les silhouettes de plateaux par niveau via grilles ASCII (# = tuile, . = vide).
+// Chaque groupe de niveaux partage une intention de difficulte et de forme visuelle.
 const BOARD_LAYOUTS = {
   1: {
     // Mobile_MMW01 / Tablette_MMW06: Grands carreaux
@@ -192,6 +193,7 @@ const BOARD_LAYOUTS = {
   }
 };
 
+// Correspondance utilitaire entre assets de preview et niveaux logiques.
 const SCREEN_TO_LEVEL = {
   1: "Mobile_MMW01.webp",
   2: "Mobile_MMW02.webp",
@@ -211,7 +213,7 @@ const SCREEN_TO_LEVEL = {
  * @returns {{base:string[], upper:string[], top:string[]}}
  */
 export function getBoardLayout(level) {
-  // Rotation circulaire des layouts pour supporter des niveaux > nombre de patterns.
+  // Rotation circulaire des layouts pour supporter des niveaux superieurs au nombre de patrons.
   const size = Object.keys(BOARD_LAYOUTS).length;
   const safeLevel = Math.max(1, level);
   const normalized = ((safeLevel - 1) % size) + 1;

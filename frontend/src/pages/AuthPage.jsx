@@ -7,6 +7,7 @@ import { apiFetch } from "../services/api.js";
  * @returns {JSX.Element}
  */
 export default function AuthPage() {
+  // mode = login ou register, form = champs partageables entre les deux formulaires.
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [status, setStatus] = useState("");
@@ -29,6 +30,7 @@ export default function AuthPage() {
         ? { email: form.email, password: form.password }
         : form;
 
+      // La meme page pilote deux flux: connexion ou creation de compte.
       const data = await apiFetch(path, {
         method: "POST",
         body: JSON.stringify(payload)
