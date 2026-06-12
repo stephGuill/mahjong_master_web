@@ -5,7 +5,7 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 ## Stack
 
 - Frontend: React, Vite, Tailwind CSS, React Router
-- Backend: Node.js, Express, PostgreSQL, JWT, bcrypt, helmet, rate-limit
+- Backend: Node.js, Express, MySQL/MariaDB, JWT, bcrypt, helmet, rate-limit
 - Infra: Docker Compose
 
 ## Fonctionnalites livrees
@@ -71,7 +71,7 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 ## Base de donnees
 
 - Script schema: backend/sql/schema.sql
-- Compatible PostgreSQL (AlwaysData, Render, Railway)
+- Compatible MySQL/MariaDB (phpMyAdmin, AlwaysData, hebergements mutualises)
 - Tables principales: users, roles, user_roles, games, user_progress, reward_catalog, user_reward_balances, user_reward_events, email_verification_tokens, questions
 
 ## Livrables de conception
@@ -133,4 +133,5 @@ Voir dossier docs/:
 - Ajouter le site dans Google Search Console
 - Soumettre `https://mahjong-master-web.netlify.app/sitemap.xml`
 - L'indexation peut prendre plusieurs jours (ce n'est jamais instantane)
-# mahjong_master_web
+
+
