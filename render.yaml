@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: mahjong-master-api
+    env: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: PORT
+        value: 4000
+      - key: JWT_EXPIRES_IN
+        value: 2h
+      - key: EMAIL_VERIFY_EXPIRES_IN
+        value: 24h
+      - key: INVITE_EXPIRES_IN
+        value: 7d
+      - key: INVITE_PER_HOUR
+        value: 30
+
+# Variables sensibles a definir dans Render Dashboard:
+# DATABASE_URL, JWT_SECRET, CORS_ORIGIN, APP_URL, SMTP_HOST, SMTP_PORT,
+# SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM
