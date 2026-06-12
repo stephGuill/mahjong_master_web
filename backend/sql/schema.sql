@@ -1,125 +1,146 @@
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- Schema MySQL 8+ (compatible phpMyAdmin / MariaDB 10.5+)
 
--- Catalogue des roles applicatifs.
+CREATE DATABASE IF NOT EXISTS mahjong_master_web
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE mahjong_master_web;
+
 CREATE TABLE IF NOT EXISTS roles (
-  id SERIAL PRIMARY KEY,
-  code VARCHAR(24) NOT NULL UNIQUE,
+  id INT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(24) NOT NULL,
   label VARCHAR(80) NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_roles_code (code)
+) ENGINE=InnoDB;
 
--- Compte principal utilisateur. L'email est unique et verifiable.
 CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  username VARCHAR(80) NOT NULL UNIQUE,
-  email VARCHAR(120) NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  id INT NOT NULL AUTO_INCREMENT,
+  username VARCHAR(80) NOT NULL,
+  email VARCHAR(120) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
   role VARCHAR(20) NOT NULL DEFAULT 'player',
   best_score INT NOT NULL DEFAULT 0,
-  email_verified_at TIMESTAMP,
-  last_login_at TIMESTAMP,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  email_verified_at DATETIME NULL,
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_username (username),
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB;
 
--- Jointure N-N entre utilisateurs et roles.
 CREATE TABLE IF NOT EXISTS user_roles (
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role_id INT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
-  granted_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (user_id, role_id)
-);
+  user_id INT NOT NULL,
+  role_id INT NOT NULL,
+  granted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, role_id),
+  CONSTRAINT fk_user_roles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_roles_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
--- Banque de questions quiz backend.
 CREATE TABLE IF NOT EXISTS questions (
-  id SERIAL PRIMARY KEY,
-  level INT NOT NULL CHECK (level >= 1),
+  id INT NOT NULL AUTO_INCREMENT,
+  level INT NOT NULL,
   question TEXT NOT NULL,
   option_a TEXT NOT NULL,
   option_b TEXT NOT NULL,
   option_c TEXT NOT NULL,
   option_d TEXT NOT NULL,
-  correct_option CHAR(1) NOT NULL CHECK (correct_option IN ('A', 'B', 'C', 'D')),
-  explanation TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  correct_option CHAR(1) NOT NULL,
+  explanation TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT chk_questions_level CHECK (level >= 1),
+  CONSTRAINT chk_questions_correct_option CHECK (correct_option IN ('A', 'B', 'C', 'D'))
+) ENGINE=InnoDB;
 
--- Historique des parties jouees par utilisateur.
 CREATE TABLE IF NOT EXISTS games (
-  id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  id INT NOT NULL AUTO_INCREMENT,
+  user_id INT NULL,
   mode VARCHAR(20) NOT NULL DEFAULT 'online',
   level_reached INT NOT NULL DEFAULT 1,
   score INT NOT NULL DEFAULT 0,
   duration_seconds INT NOT NULL DEFAULT 0,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_games_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
 
--- Etat de progression consolide par utilisateur.
 CREATE TABLE IF NOT EXISTS user_progress (
-  user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  user_id INT NOT NULL,
   current_level INT NOT NULL DEFAULT 1,
   max_level INT NOT NULL DEFAULT 1,
   total_score BIGINT NOT NULL DEFAULT 0,
   total_games INT NOT NULL DEFAULT 0,
   total_duration_seconds BIGINT NOT NULL DEFAULT 0,
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_user_progress_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
--- Catalogue des cadeaux/ressources de jeu.
 CREATE TABLE IF NOT EXISTS reward_catalog (
-  id SERIAL PRIMARY KEY,
-  code VARCHAR(32) NOT NULL UNIQUE,
+  id INT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(32) NOT NULL,
   label VARCHAR(80) NOT NULL,
-  description TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  description TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reward_catalog_code (code)
+) ENGINE=InnoDB;
 
--- Solde courant des cadeaux par utilisateur (jointure user <-> reward).
 CREATE TABLE IF NOT EXISTS user_reward_balances (
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  reward_id INT NOT NULL REFERENCES reward_catalog(id) ON DELETE CASCADE,
+  user_id INT NOT NULL,
+  reward_id INT NOT NULL,
   quantity INT NOT NULL DEFAULT 0,
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (user_id, reward_id)
-);
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, reward_id),
+  CONSTRAINT fk_user_reward_balances_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_reward_balances_reward FOREIGN KEY (reward_id) REFERENCES reward_catalog(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
--- Journal des mouvements de cadeaux (audit fonctionnel).
 CREATE TABLE IF NOT EXISTS user_reward_events (
-  id BIGSERIAL PRIMARY KEY,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  reward_id INT NOT NULL REFERENCES reward_catalog(id) ON DELETE CASCADE,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  reward_id INT NOT NULL,
   delta_quantity INT NOT NULL,
   reason VARCHAR(50) NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_user_reward_events_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_reward_events_reward FOREIGN KEY (reward_id) REFERENCES reward_catalog(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
--- Tokens one-shot de verification email, stockes sous forme hashee.
 CREATE TABLE IF NOT EXISTS email_verification_tokens (
-  id BIGSERIAL PRIMARY KEY,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  token_hash TEXT NOT NULL,
-  expires_at TIMESTAMP NOT NULL,
-  used_at TIMESTAMP,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  token_hash VARCHAR(255) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_email_verification_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
--- Invitations de test envoyees a des amis via email (tokens signes + expiration).
 CREATE TABLE IF NOT EXISTS friend_invites (
-  id BIGSERIAL PRIMARY KEY,
-  sender_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  sender_user_id INT NOT NULL,
   recipient_email VARCHAR(120) NOT NULL,
-  token_hash TEXT NOT NULL UNIQUE,
-  invite_message VARCHAR(240),
-  expires_at TIMESTAMP NOT NULL,
-  accepted_at TIMESTAMP,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
+  token_hash VARCHAR(255) NOT NULL,
+  invite_message VARCHAR(240) NULL,
+  expires_at DATETIME NOT NULL,
+  accepted_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_friend_invites_token_hash (token_hash),
+  CONSTRAINT fk_friend_invites_sender_user FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
-CREATE INDEX IF NOT EXISTS idx_games_score ON games(score DESC);
-CREATE INDEX IF NOT EXISTS idx_games_user_created ON games(user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_questions_level ON questions(level);
-CREATE INDEX IF NOT EXISTS idx_progress_level ON user_progress(max_level DESC);
-CREATE INDEX IF NOT EXISTS idx_reward_events_user_date ON user_reward_events(user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_email_verif_lookup ON email_verification_tokens(user_id, expires_at);
-CREATE INDEX IF NOT EXISTS idx_friend_invites_sender_created ON friend_invites(sender_user_id, created_at DESC);
+CREATE INDEX idx_games_score ON games(score);
+CREATE INDEX idx_games_user_created ON games(user_id, created_at);
+CREATE INDEX idx_questions_level ON questions(level);
+CREATE INDEX idx_progress_level ON user_progress(max_level);
+CREATE INDEX idx_reward_events_user_date ON user_reward_events(user_id, created_at);
+CREATE INDEX idx_email_verif_lookup ON email_verification_tokens(user_id, expires_at);
+CREATE INDEX idx_friend_invites_sender_created ON friend_invites(sender_user_id, created_at);
