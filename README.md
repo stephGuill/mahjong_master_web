@@ -133,5 +133,3 @@ Voir dossier docs/:
 - Ajouter le site dans Google Search Console
 - Soumettre `https://mahjong-master-web.netlify.app/sitemap.xml`
 - L'indexation peut prendre plusieurs jours (ce n'est jamais instantane)
-
-

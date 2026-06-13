@@ -7,6 +7,7 @@ geometry: margin=2cm
 fontsize: 11pt
 ---
 
+<!-- markdownlint-disable -->
 
 <div style="text-align:center; margin-top:1.2cm; margin-bottom:0.9cm; page-break-after: avoid;">
 
@@ -22,28 +23,28 @@ Conception, architecture, developpement, securite, tests, deploiement et analyse
 
 <div class="cover-note">
 
-| Fiche projet | Valeur |
-|---|---|
-| Projet | MAHJONG MASTER WEB |
-| Type | Application web full stack |
-| Domaine | Serious game / edutainment |
-| Stack | React, Express, Tailwind CSS, JWT, Docker |
-| Dossier | Version jury premium |
-| Date | 13/06/2026 |
-| Usage | Soutenance orale et impression papier |
+| Fiche projet | Valeur                                    |
+| ------------ | ----------------------------------------- |
+| Projet       | MAHJONG MASTER WEB                        |
+| Type         | Application web full stack                |
+| Domaine      | Serious game / edutainment                |
+| Stack        | React, Express, Tailwind CSS, JWT, Docker |
+| Dossier      | Version jury premium                      |
+| Date         | 13/06/2026                                |
+| Usage        | Soutenance orale et impression papier     |
 
 </div>
 
 ## Bloc jury / candidat
 
-| Champ | Information |
-|---|---|
-| Candidat | Projet APP_WEB_MAHJONG |
-| Formation | Application web full stack |
-| Specialite | Frontend, backend, base de donnees, deploiement |
-| Encadrant | Jury technique et pedagogique |
-| Document | Dossier jury officiel |
-| Version PDF | Premium final |
+| Champ       | Information                                     |
+| ----------- | ----------------------------------------------- |
+| Candidat    | Projet APP_WEB_MAHJONG                          |
+| Formation   | Application web full stack                      |
+| Specialite  | Frontend, backend, base de donnees, deploiement |
+| Encadrant   | Jury technique et pedagogique                   |
+| Document    | Dossier jury officiel                           |
+| Version PDF | Premium final                                   |
 
 > Ce dossier a ete redige pour servir de support de soutenance devant un jury technique et fonctionnel. Il privilegie la clarte, la traçabilite des choix et la lecture imprimee.
 
@@ -68,6 +69,7 @@ L'approche retenue est volontairement structurée en blocs lisibles: analyse, ca
 > Le sommaire detaille est genere automatiquement lors de l'export PDF avec l'option `--toc --number-sections`.
 
 ## Plan general
+
 1. Introduction
 2. Presentation du projet
 3. Etude de marche
@@ -153,16 +155,19 @@ Le principe:
 ## 2.2 Valeur d'usage
 
 ### Pour le joueur
+
 - Apprendre sans sensation de cours magistral.
 - Beneficier de sessions courtes et repetables.
 - Suivre sa progression dans le temps.
 
 ### Pour un contexte pedagogique
+
 - Integrer l'application en atelier de revision.
 - Proposer un support de gamification en bootcamp/ecole.
 - Adapter la banque de questions par niveau.
 
 ### Pour un contexte projet web
+
 - Demontrer une architecture full stack complete.
 - Couvrir l'authentification, la persistence, les roles, et la securite.
 
@@ -179,12 +184,12 @@ Le principe:
 
 ## 2.4 Personas cibles
 
-| Persona | Besoin principal | Frein principal | Reponse projet |
-|---|---|---|---|
-| Etudiant dev 18-25 | Reviser vite | Ennui des quizz classiques | Gamification Mahjong |
-| Junior dev 22-30 | Pratiquer entre deux taches | Fatigue cognitive | Sessions courtes, progression |
-| Joueur casual 16-40 | Se divertir | Complexite excessive | Courbe de progression douce |
-| Formateur | Support pedagogique modulable | Heterogeneite des niveaux | Questions par niveaux |
+| Persona             | Besoin principal              | Frein principal            | Reponse projet                |
+| ------------------- | ----------------------------- | -------------------------- | ----------------------------- |
+| Etudiant dev 18-25  | Reviser vite                  | Ennui des quizz classiques | Gamification Mahjong          |
+| Junior dev 22-30    | Pratiquer entre deux taches   | Fatigue cognitive          | Sessions courtes, progression |
+| Joueur casual 16-40 | Se divertir                   | Complexite excessive       | Courbe de progression douce   |
+| Formateur           | Support pedagogique modulable | Heterogeneite des niveaux  | Questions par niveaux         |
 
 \newpage
 
@@ -275,10 +280,10 @@ Les signaux de traction potentielle:
 
 ## 4.5 Matrice SWOT detaillee
 
-| Interne / Externe | Positif | Negatif |
-|---|---|---|
-| Interne | Concept hybride unique, code organise, UX mobile | Maintenance contenu, charge de test |
-| Externe | Demande de micro-learning, partenariats possibles | Concurrence casual + edtech, volatilite attention |
+| Interne / Externe | Positif                                           | Negatif                                           |
+| ----------------- | ------------------------------------------------- | ------------------------------------------------- |
+| Interne           | Concept hybride unique, code organise, UX mobile  | Maintenance contenu, charge de test               |
+| Externe           | Demande de micro-learning, partenariats possibles | Concurrence casual + edtech, volatilite attention |
 
 ## 4.6 Strategie issue de la SWOT
 
@@ -300,22 +305,22 @@ Comprendre les bonnes pratiques de produits etablis afin de:
 
 ## 5.2 Produits de reference
 
-| Produit | Segment | Force principale | Limite observee |
-|---|---|---|---|
-| Vita Mahjong | Puzzle game | Lisibilite gameplay | Faible orientation pedagogique |
-| Duolingo | Apprentissage gamifie | Boucles motivation, streak | Pedagogie generaliste, pas dev web |
-| Elevate | Entrainement cognitif | Personnalisation niveau | Univers moins orientee code |
+| Produit      | Segment               | Force principale           | Limite observee                    |
+| ------------ | --------------------- | -------------------------- | ---------------------------------- |
+| Vita Mahjong | Puzzle game           | Lisibilite gameplay        | Faible orientation pedagogique     |
+| Duolingo     | Apprentissage gamifie | Boucles motivation, streak | Pedagogie generaliste, pas dev web |
+| Elevate      | Entrainement cognitif | Personnalisation niveau    | Univers moins orientee code        |
 
 ## 5.3 Grille comparee
 
-| Critere | MMW | Vita Mahjong | Duolingo | Elevate |
-|---|---|---|---|---|
-| Puzzle visuel | Oui | Oui | Non | Non |
-| Quiz technique web | Oui | Non | Partiel (langues) | Non |
-| Progression niveau | Oui | Oui | Oui | Oui |
-| Classement | Oui | Variable | Oui | Variable |
-| Mode hors connexion | Oui (partiel) | Oui | Limite | Limite |
-| Orientation formation dev | Forte | Faible | Faible | Faible |
+| Critere                   | MMW           | Vita Mahjong | Duolingo          | Elevate  |
+| ------------------------- | ------------- | ------------ | ----------------- | -------- |
+| Puzzle visuel             | Oui           | Oui          | Non               | Non      |
+| Quiz technique web        | Oui           | Non          | Partiel (langues) | Non      |
+| Progression niveau        | Oui           | Oui          | Oui               | Oui      |
+| Classement                | Oui           | Variable     | Oui               | Variable |
+| Mode hors connexion       | Oui (partiel) | Oui          | Limite            | Limite   |
+| Orientation formation dev | Forte         | Faible       | Faible            | Faible   |
 
 ## 5.4 Positionnement retenu
 
@@ -360,15 +365,15 @@ Comprendre les bonnes pratiques de produits etablis afin de:
 
 ## 6.4 Critere d'acceptation
 
-| ID | Critere | Verification |
-|---|---|---|
-| AC-01 | Inscription utilisateur fonctionnelle | Test API + UI |
-| AC-02 | Connexion JWT fonctionnelle | Token recu + routes protegees |
-| AC-03 | CRUD Questions admin operationnel | POST/PUT/DELETE auth admin |
-| AC-04 | Partie jouable de bout en bout | Test manuel gameplay |
-| AC-05 | Leaderboard accessible | GET /api/leaderboard |
-| AC-06 | Pages legales accessibles | Navigation front |
-| AC-07 | Build et deploiement possible | Docker/Render |
+| ID    | Critere                               | Verification                  |
+| ----- | ------------------------------------- | ----------------------------- |
+| AC-01 | Inscription utilisateur fonctionnelle | Test API + UI                 |
+| AC-02 | Connexion JWT fonctionnelle           | Token recu + routes protegees |
+| AC-03 | CRUD Questions admin operationnel     | POST/PUT/DELETE auth admin    |
+| AC-04 | Partie jouable de bout en bout        | Test manuel gameplay          |
+| AC-05 | Leaderboard accessible                | GET /api/leaderboard          |
+| AC-06 | Pages legales accessibles             | Navigation front              |
+| AC-07 | Build et deploiement possible         | Docker/Render                 |
 
 ## 6.5 Hors perimetre MVP
 
@@ -452,12 +457,12 @@ Parcours principal cible:
 
 ## 8.2 Palette couleur
 
-| Usage | Couleur | Code |
-|---|---|---|
-| Primaire | Jade | #2E8B57 |
-| Fond clair | Sable | #F5E6C8 |
-| Accent | Or | #D4AF37 |
-| Texte fonce | Encre | #1E293B |
+| Usage       | Couleur | Code    |
+| ----------- | ------- | ------- |
+| Primaire    | Jade    | #2E8B57 |
+| Fond clair  | Sable   | #F5E6C8 |
+| Accent      | Or      | #D4AF37 |
+| Texte fonce | Encre   | #1E293B |
 
 ## 8.3 Principes UI
 
@@ -567,12 +572,12 @@ flowchart TD
 
 ## 9.5 Qualite UX attendue
 
-| Critere UX | Objectif | Mesure |
-|---|---|---|
-| Temps avant premiere action | < 10 sec | Test utilisateur |
-| Lisibilite mobile | Elev ee | Verification responsive |
-| Taux d'abandon niveau 1 | Faible | Analytics gameplay |
-| Comprehension quiz | Haute | Taux bonne reponse initial |
+| Critere UX                  | Objectif | Mesure                     |
+| --------------------------- | -------- | -------------------------- |
+| Temps avant premiere action | < 10 sec | Test utilisateur           |
+| Lisibilite mobile           | Elev ee  | Verification responsive    |
+| Taux d'abandon niveau 1     | Faible   | Analytics gameplay         |
+| Comprehension quiz          | Haute    | Taux bonne reponse initial |
 
 \newpage
 
@@ -637,6 +642,7 @@ erDiagram
 - Variante de connexion code: usage d'un client type PostgreSQL dans la couche config.
 
 ### Observation technique importante
+
 Le depot contient un melange de references PostgreSQL et MySQL/MariaDB:
 
 - `backend/sql/schema.sql` est ecrit en syntaxe MySQL (AUTO_INCREMENT, ENGINE=InnoDB, USE db).
@@ -737,15 +743,15 @@ APP_WEB_MAHJONG/
 
 ## 11.6 Plan du site
 
-| Zone | Route | Public/Prive | Objectif |
-|---|---|---|---|
-| Home | / | Public | Presenter et lancer jeu |
-| Play | /play | Public/Partiel | Gameplay principal |
-| Auth | /auth | Public | Inscription/connexion |
-| Profile | /profile | Auth | Progression compte |
-| Leaderboard | /leaderboard | Public | Classement |
-| Legal | /legal | Public | Infos juridiques |
-| FAQ | /faq | Public | Assistance |
+| Zone        | Route        | Public/Prive   | Objectif                |
+| ----------- | ------------ | -------------- | ----------------------- |
+| Home        | /            | Public         | Presenter et lancer jeu |
+| Play        | /play        | Public/Partiel | Gameplay principal      |
+| Auth        | /auth        | Public         | Inscription/connexion   |
+| Profile     | /profile     | Auth           | Progression compte      |
+| Leaderboard | /leaderboard | Public         | Classement              |
+| Legal       | /legal       | Public         | Infos juridiques        |
+| FAQ         | /faq         | Public         | Assistance              |
 
 \newpage
 
@@ -780,7 +786,9 @@ if (!validatePayload(req.body)) {
 ### Exemple model (SQL parametre)
 
 ```js
-const result = await query("DELETE FROM questions WHERE id = $1 RETURNING id", [id]);
+const result = await query("DELETE FROM questions WHERE id = $1 RETURNING id", [
+  id,
+]);
 ```
 
 ## 12.2 JWT token
@@ -791,7 +799,7 @@ const result = await query("DELETE FROM questions WHERE id = $1 RETURNING id", [
 return jwt.sign(
   { id: user.id, email: user.email, role: user.role },
   process.env.JWT_SECRET,
-  { expiresIn: process.env.JWT_EXPIRES_IN || "2h" }
+  { expiresIn: process.env.JWT_EXPIRES_IN || "2h" },
 );
 ```
 
@@ -806,18 +814,18 @@ req.user = payload;
 
 ## 12.3 Routes API principales
 
-| Methode | Route | Protection | Description |
-|---|---|---|---|
-| POST | /api/auth/register | Publique | Creation compte |
-| POST | /api/auth/login | Publique | Connexion |
-| GET/POST | /api/auth/verify-email | Publique | Activation email |
-| GET | /api/auth/me | Auth JWT | Profil courant |
-| GET | /api/questions | Publique | Liste questions |
-| POST | /api/questions | Auth + Admin | Creer question |
-| PUT | /api/questions/:id | Auth + Admin | Modifier question |
-| DELETE | /api/questions/:id | Auth + Admin | Supprimer question |
-| POST | /api/games | Auth JWT | Enregistrer score |
-| GET | /api/leaderboard | Publique | Classement |
+| Methode  | Route                  | Protection   | Description        |
+| -------- | ---------------------- | ------------ | ------------------ |
+| POST     | /api/auth/register     | Publique     | Creation compte    |
+| POST     | /api/auth/login        | Publique     | Connexion          |
+| GET/POST | /api/auth/verify-email | Publique     | Activation email   |
+| GET      | /api/auth/me           | Auth JWT     | Profil courant     |
+| GET      | /api/questions         | Publique     | Liste questions    |
+| POST     | /api/questions         | Auth + Admin | Creer question     |
+| PUT      | /api/questions/:id     | Auth + Admin | Modifier question  |
+| DELETE   | /api/questions/:id     | Auth + Admin | Supprimer question |
+| POST     | /api/games             | Auth JWT     | Enregistrer score  |
+| GET      | /api/leaderboard       | Publique     | Classement         |
 
 ## 12.4 Frontend React + Tailwind
 
@@ -847,43 +855,51 @@ if (token) headers.Authorization = `Bearer ${token}`;
 ## 13.1 Mesures en place
 
 ### Headers de securite
+
 - `helmet()` active protections HTTP standard.
 
 ### CORS controle
+
 - Origines autorisees parametrees via `CORS_ORIGIN`.
 - Rejet des origines non whitelist.
 
 ### Rate limiting
+
 - Limiteur global `/api` pour attenuer abus bruteforce/DoS basique.
 
 ### Authentification
+
 - JWT signe via secret serveur.
 - Verification token en middleware.
 
 ### Autorisation
+
 - Garde `requireAdmin` pour endpoints sensibles (CRUD questions).
 
 ### Mots de passe
+
 - Hash bcrypt avec cout 12.
 - Aucun mot de passe en clair en base.
 
 ### Verification email
+
 - Compte non actif tant que mail non confirme.
 - Token de verification distinct du token session.
 
 ### SQL parametre
+
 - Requetes parametrees dans modeles.
 
 ## 13.2 Menaces considerees
 
-| Menace | Niveau | Contremesure |
-|---|---|---|
-| Enumeration comptes | Moyen | Message login generique |
-| Vol token client | Moyen | Expiration JWT + hygiene front |
-| Injection SQL | Eleve | Parametrage SQL |
-| Abus API | Moyen | Rate limiting |
-| CORS ouvert | Moyen | Liste origines |
-| Compte non verifie | Moyen | Verification email obligatoire |
+| Menace              | Niveau | Contremesure                   |
+| ------------------- | ------ | ------------------------------ |
+| Enumeration comptes | Moyen  | Message login generique        |
+| Vol token client    | Moyen  | Expiration JWT + hygiene front |
+| Injection SQL       | Eleve  | Parametrage SQL                |
+| Abus API            | Moyen  | Rate limiting                  |
+| CORS ouvert         | Moyen  | Liste origines                 |
+| Compte non verifie  | Moyen  | Verification email obligatoire |
 
 ## 13.3 Plan d'amelioration securite
 
@@ -917,34 +933,37 @@ Cela implique:
 ## 14.2 Strategie QA proposee
 
 ### Niveau 1: tests unitaires
+
 - Controllers: validation statuts HTTP.
 - Models: requetes SQL et gestion erreurs.
 - Utils gameplay: fonctions de calcul tuiles libres.
 
 ### Niveau 2: tests integration API
+
 - Auth (register/login/verify/me).
 - Questions CRUD (admin).
 - Games + leaderboard.
 
 ### Niveau 3: tests E2E front
+
 - Parcours inscription -> verification -> connexion.
 - Partie -> score -> leaderboard.
 - Responsive mobile.
 
 ## 14.3 Jeu de tests manuel (extrait)
 
-| ID | Scenario | Donnee | Resultat attendu |
-|---|---|---|---|
-| T-01 | Register valide | email unique | 201 + verification requise |
-| T-02 | Register email doublon | meme email | 409 |
-| T-03 | Login avant verification | user non verifie | 403 |
-| T-04 | Login valide | user verifie | token + user |
-| T-05 | GET me sans token | none | 401 |
-| T-06 | GET questions | public | 200 + liste |
-| T-07 | POST question sans admin | token player | 403 |
-| T-08 | POST question admin | token admin | 201 |
-| T-09 | POST games token valide | score payload | 201/200 |
-| T-10 | GET leaderboard | public | 200 + tri score |
+| ID   | Scenario                 | Donnee           | Resultat attendu           |
+| ---- | ------------------------ | ---------------- | -------------------------- |
+| T-01 | Register valide          | email unique     | 201 + verification requise |
+| T-02 | Register email doublon   | meme email       | 409                        |
+| T-03 | Login avant verification | user non verifie | 403                        |
+| T-04 | Login valide             | user verifie     | token + user               |
+| T-05 | GET me sans token        | none             | 401                        |
+| T-06 | GET questions            | public           | 200 + liste                |
+| T-07 | POST question sans admin | token player     | 403                        |
+| T-08 | POST question admin      | token admin      | 201                        |
+| T-09 | POST games token valide  | score payload    | 201/200                    |
+| T-10 | GET leaderboard          | public           | 200 + tri score            |
 
 ## 14.4 Qualite front
 
@@ -1071,11 +1090,13 @@ MAHJONG MASTER WEB demontre la realisation d'un projet web complet articulant:
 Le dossier met en evidence les acquis et les points de progression:
 
 ## Acquis
+
 - MVC + API REST + JWT + CRUD pleinement integres.
 - Front React/Tailwind fonctionnel et responsive.
 - Processus de deploiement et documentations disponibles.
 
 ## Points a renforcer
+
 - Harmonisation definitive DB (MySQL ou PostgreSQL, choix unique).
 - Mise en place d'une suite de tests automatises.
 - Instrumentation analytics et monitoring production.
@@ -1099,13 +1120,17 @@ app.use(helmet());
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(origin)
+      ) {
         callback(null, true);
         return;
       }
       callback(new Error("Origin non autorisee par CORS"));
-    }
-  })
+    },
+  }),
 );
 ```
 
@@ -1116,8 +1141,8 @@ app.use(
   "/api",
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 200
-  })
+    max: 200,
+  }),
 );
 ```
 
@@ -1149,40 +1174,40 @@ if (token) headers.Authorization = `Bearer ${token}`;
 
 ## 18.2 Annexe B - Tableau complet des exigences vs implementation
 
-| Exigence jury | Niveau couverture | Preuve implementation |
-|---|---|---|
-| MVC | Couvert | routes/controllers/models separes |
-| CRUD | Couvert | CRUD questions admin |
-| JWT Token | Couvert | login + middleware requireAuth |
-| Routes | Couvert | routes auth/questions/games/leaderboard/invites |
-| Securites | Couvert | helmet, cors, rate limit, bcrypt, role admin |
-| React | Couvert | frontend React + Router |
-| Express | Couvert | API Node Express |
-| Tailwind CSS | Couvert | frontend config tailwind |
-| Deploiement Docker | Couvert | docker-compose + Dockerfiles |
-| Deploiement Render | Couvert | render.yaml |
-| Deploiement AlwaysData | Partiel (guide) | doc de parametrage |
+| Exigence jury          | Niveau couverture | Preuve implementation                           |
+| ---------------------- | ----------------- | ----------------------------------------------- |
+| MVC                    | Couvert           | routes/controllers/models separes               |
+| CRUD                   | Couvert           | CRUD questions admin                            |
+| JWT Token              | Couvert           | login + middleware requireAuth                  |
+| Routes                 | Couvert           | routes auth/questions/games/leaderboard/invites |
+| Securites              | Couvert           | helmet, cors, rate limit, bcrypt, role admin    |
+| React                  | Couvert           | frontend React + Router                         |
+| Express                | Couvert           | API Node Express                                |
+| Tailwind CSS           | Couvert           | frontend config tailwind                        |
+| Deploiement Docker     | Couvert           | docker-compose + Dockerfiles                    |
+| Deploiement Render     | Couvert           | render.yaml                                     |
+| Deploiement AlwaysData | Partiel (guide)   | doc de parametrage                              |
 
 \newpage
 
 ## 18.3 Annexe C - Plan de captures d'ecran soutenance
 
-| N | Capture | Objectif pedagogique | Source |
-|---|---|---|---|
-| 1 | Accueil | Montrer proposition de valeur | Front |
-| 2 | Auth inscription | Montrer entree utilisateur | Front |
-| 3 | Verification email | Montrer securite d'activation | Front/API |
-| 4 | Ecran jeu niveau 1 | Montrer gameplay | Front |
-| 5 | Tuile quiz active | Montrer mecanique apprentissage | Front |
-| 6 | Fin niveau score | Montrer progression | Front |
-| 7 | Leaderboard | Montrer persistence + ranking | Front/API |
-| 8 | Profil utilisateur | Montrer donnees compte | Front/API |
-| 9 | CRUD questions admin | Montrer backoffice API | API |
-| 10 | Test Postman /api/health | Montrer supervision simple | API |
-| 11 | Docker compose up | Montrer reproducibilite | Infra |
-| 12 | Dashboard Render | Montrer production | Cloud |
-| 13 | Console SQL (schema) | Montrer modelisation DB | DB |
-| 14 | Legal / RGPD | Montrer conformite info | Front |
+| N   | Capture                  | Objectif pedagogique            | Source    |
+| --- | ------------------------ | ------------------------------- | --------- |
+| 1   | Accueil                  | Montrer proposition de valeur   | Front     |
+| 2   | Auth inscription         | Montrer entree utilisateur      | Front     |
+| 3   | Verification email       | Montrer securite d'activation   | Front/API |
+| 4   | Ecran jeu niveau 1       | Montrer gameplay                | Front     |
+| 5   | Tuile quiz active        | Montrer mecanique apprentissage | Front     |
+| 6   | Fin niveau score         | Montrer progression             | Front     |
+| 7   | Leaderboard              | Montrer persistence + ranking   | Front/API |
+| 8   | Profil utilisateur       | Montrer donnees compte          | Front/API |
+| 9   | CRUD questions admin     | Montrer backoffice API          | API       |
+| 10  | Test Postman /api/health | Montrer supervision simple      | API       |
+| 11  | Docker compose up        | Montrer reproducibilite         | Infra     |
+| 12  | Dashboard Render         | Montrer production              | Cloud     |
+| 13  | Console SQL (schema)     | Montrer modelisation DB         | DB        |
+| 14  | Legal / RGPD             | Montrer conformite info         | Front     |
 
 \newpage
 
@@ -1190,124 +1215,124 @@ if (token) headers.Authorization = `Bearer ${token}`;
 
 ### D.1 Authentification et compte
 
-| ID | Type | Action | Entree | Attendu |
-|---|---|---|---|---|
-| D-001 | API | register ok | username,email,password valid | 201 |
-| D-002 | API | register mdp court | password < 6 | 400 |
-| D-003 | API | register email existe | email deja base | 409 |
-| D-004 | API | login email absent | mauvais email | 401 |
-| D-005 | API | login mdp faux | mauvais mdp | 401 |
-| D-006 | API | login avant verify | compte non verifie | 403 |
-| D-007 | API | verify token absent | none | 400 |
-| D-008 | API | verify token invalide | token random | 400 |
-| D-009 | API | verify ok | token valide | 200 + JWT |
-| D-010 | API | me sans token | none | 401 |
-| D-011 | API | me token invalide | bearer fake | 403 |
-| D-012 | API | me ok | token valide | 200 user |
-| D-013 | SEC | brute force login | 50 essais rapides | limite/erreurs |
-| D-014 | SEC | CORS origine interdite | origin non whitelist | reject |
-| D-015 | SEC | JWT expire | token vieux | 403 |
+| ID    | Type | Action                 | Entree                        | Attendu        |
+| ----- | ---- | ---------------------- | ----------------------------- | -------------- |
+| D-001 | API  | register ok            | username,email,password valid | 201            |
+| D-002 | API  | register mdp court     | password < 6                  | 400            |
+| D-003 | API  | register email existe  | email deja base               | 409            |
+| D-004 | API  | login email absent     | mauvais email                 | 401            |
+| D-005 | API  | login mdp faux         | mauvais mdp                   | 401            |
+| D-006 | API  | login avant verify     | compte non verifie            | 403            |
+| D-007 | API  | verify token absent    | none                          | 400            |
+| D-008 | API  | verify token invalide  | token random                  | 400            |
+| D-009 | API  | verify ok              | token valide                  | 200 + JWT      |
+| D-010 | API  | me sans token          | none                          | 401            |
+| D-011 | API  | me token invalide      | bearer fake                   | 403            |
+| D-012 | API  | me ok                  | token valide                  | 200 user       |
+| D-013 | SEC  | brute force login      | 50 essais rapides             | limite/erreurs |
+| D-014 | SEC  | CORS origine interdite | origin non whitelist          | reject         |
+| D-015 | SEC  | JWT expire             | token vieux                   | 403            |
 
 ### D.2 Questions CRUD admin
 
-| ID | Type | Action | Entree | Attendu |
-|---|---|---|---|---|
-| D-016 | API | GET questions | public | 200 |
-| D-017 | API | GET questions level | ?level=2 | 200 filtre |
-| D-018 | API | POST sans token | payload complet | 401 |
-| D-019 | API | POST token player | payload complet | 403 |
-| D-020 | API | POST admin payload vide | {} | 400 |
-| D-021 | API | POST admin ok | payload complet | 201 |
-| D-022 | API | PUT sans token | id existant | 401 |
-| D-023 | API | PUT admin id absent | id inexistant | 404 |
-| D-024 | API | PUT admin payload invalide | champ manquant | 400 |
-| D-025 | API | PUT admin ok | payload complet | 200 |
-| D-026 | API | DELETE sans token | id | 401 |
-| D-027 | API | DELETE player | id | 403 |
-| D-028 | API | DELETE admin id absent | id | 404 |
-| D-029 | API | DELETE admin ok | id | 204 |
-| D-030 | SEC | Injection SQL field question | payload malicieux | neutralise |
+| ID    | Type | Action                       | Entree            | Attendu    |
+| ----- | ---- | ---------------------------- | ----------------- | ---------- |
+| D-016 | API  | GET questions                | public            | 200        |
+| D-017 | API  | GET questions level          | ?level=2          | 200 filtre |
+| D-018 | API  | POST sans token              | payload complet   | 401        |
+| D-019 | API  | POST token player            | payload complet   | 403        |
+| D-020 | API  | POST admin payload vide      | {}                | 400        |
+| D-021 | API  | POST admin ok                | payload complet   | 201        |
+| D-022 | API  | PUT sans token               | id existant       | 401        |
+| D-023 | API  | PUT admin id absent          | id inexistant     | 404        |
+| D-024 | API  | PUT admin payload invalide   | champ manquant    | 400        |
+| D-025 | API  | PUT admin ok                 | payload complet   | 200        |
+| D-026 | API  | DELETE sans token            | id                | 401        |
+| D-027 | API  | DELETE player                | id                | 403        |
+| D-028 | API  | DELETE admin id absent       | id                | 404        |
+| D-029 | API  | DELETE admin ok              | id                | 204        |
+| D-030 | SEC  | Injection SQL field question | payload malicieux | neutralise |
 
 ### D.3 Gameplay local et progression
 
-| ID | Type | Action | Entree | Attendu |
-|---|---|---|---|---|
-| D-031 | UI | lancer niveau 1 | start | plateau genere |
-| D-032 | UI | selection tuile non libre | click | refus visuel |
-| D-033 | UI | selection paire valide | 2 tuiles identiques | suppression |
-| D-034 | UI | selection paire invalide | 2 tuiles diff | feedback |
-| D-035 | UI | tuile quiz | click tile ? | question affichee |
-| D-036 | UI | quiz bonne reponse | choix correct | recompense |
-| D-037 | UI | quiz mauvaise reponse | choix faux | penalite |
-| D-038 | UI | anti blocage | plus de paires | auto melange |
-| D-039 | UI | hint | bouton intuition | proposition coup |
-| D-040 | UI | undo | bouton reprise | etat precedent |
-| D-041 | UI | shuffle manuel | bouton melange | nouvelles positions |
-| D-042 | UI | fin niveau | toutes tuiles retirees | niveau suivant |
-| D-043 | PERF | temps rendu plateau | device moyen | acceptable |
-| D-044 | UX | lisibilite mobile | 360px largeur | correcte |
-| D-045 | UX | lisibilite desktop | 1440px largeur | correcte |
+| ID    | Type | Action                    | Entree                 | Attendu             |
+| ----- | ---- | ------------------------- | ---------------------- | ------------------- |
+| D-031 | UI   | lancer niveau 1           | start                  | plateau genere      |
+| D-032 | UI   | selection tuile non libre | click                  | refus visuel        |
+| D-033 | UI   | selection paire valide    | 2 tuiles identiques    | suppression         |
+| D-034 | UI   | selection paire invalide  | 2 tuiles diff          | feedback            |
+| D-035 | UI   | tuile quiz                | click tile ?           | question affichee   |
+| D-036 | UI   | quiz bonne reponse        | choix correct          | recompense          |
+| D-037 | UI   | quiz mauvaise reponse     | choix faux             | penalite            |
+| D-038 | UI   | anti blocage              | plus de paires         | auto melange        |
+| D-039 | UI   | hint                      | bouton intuition       | proposition coup    |
+| D-040 | UI   | undo                      | bouton reprise         | etat precedent      |
+| D-041 | UI   | shuffle manuel            | bouton melange         | nouvelles positions |
+| D-042 | UI   | fin niveau                | toutes tuiles retirees | niveau suivant      |
+| D-043 | PERF | temps rendu plateau       | device moyen           | acceptable          |
+| D-044 | UX   | lisibilite mobile         | 360px largeur          | correcte            |
+| D-045 | UX   | lisibilite desktop        | 1440px largeur         | correcte            |
 
 ### D.4 Scores, leaderboard, profil
 
-| ID | Type | Action | Entree | Attendu |
-|---|---|---|---|---|
-| D-046 | API | POST game sans token | payload score | 401 |
-| D-047 | API | POST game token ok | payload score | succes |
-| D-048 | API | score negatif | score < 0 | rejet/normalise |
-| D-049 | API | leaderboard public | GET | 200 |
-| D-050 | API | leaderboard tri | data multi users | ordre desc |
-| D-051 | API | profil user | GET /me | data complete |
-| D-052 | DB | best_score update | nouveau score > ancien | update |
-| D-053 | DB | best_score stable | nouveau score < ancien | conserve |
-| D-054 | UX | fallback leaderboard | API indispo | message propre |
-| D-055 | SEC | token altere sur /games | bearer modifie | 403 |
+| ID    | Type | Action                  | Entree                 | Attendu         |
+| ----- | ---- | ----------------------- | ---------------------- | --------------- |
+| D-046 | API  | POST game sans token    | payload score          | 401             |
+| D-047 | API  | POST game token ok      | payload score          | succes          |
+| D-048 | API  | score negatif           | score < 0              | rejet/normalise |
+| D-049 | API  | leaderboard public      | GET                    | 200             |
+| D-050 | API  | leaderboard tri         | data multi users       | ordre desc      |
+| D-051 | API  | profil user             | GET /me                | data complete   |
+| D-052 | DB   | best_score update       | nouveau score > ancien | update          |
+| D-053 | DB   | best_score stable       | nouveau score < ancien | conserve        |
+| D-054 | UX   | fallback leaderboard    | API indispo            | message propre  |
+| D-055 | SEC  | token altere sur /games | bearer modifie         | 403             |
 
 ### D.5 Infra et deploiement
 
-| ID | Type | Action | Entree | Attendu |
-|---|---|---|---|---|
-| D-056 | DEVOPS | docker compose up | config standard | 3 services up |
-| D-057 | DEVOPS | /api/health local | GET | ok true |
-| D-058 | CLOUD | build render | push main | deploy ok |
-| D-059 | CLOUD | vars manquantes | pas de JWT_SECRET | echec attendu |
-| D-060 | CLOUD | CORS prod | origine front prod | accepte |
+| ID    | Type   | Action            | Entree             | Attendu       |
+| ----- | ------ | ----------------- | ------------------ | ------------- |
+| D-056 | DEVOPS | docker compose up | config standard    | 3 services up |
+| D-057 | DEVOPS | /api/health local | GET                | ok true       |
+| D-058 | CLOUD  | build render      | push main          | deploy ok     |
+| D-059 | CLOUD  | vars manquantes   | pas de JWT_SECRET  | echec attendu |
+| D-060 | CLOUD  | CORS prod         | origine front prod | accepte       |
 
 \newpage
 
 ## 18.5 Annexe E - Backlog produit detaille
 
-| Epic | User Story | Priorite | Statut |
-|---|---|---|---|
-| Auth | En tant que visiteur je cree un compte | Haute | Realise |
-| Auth | En tant que user je verifie mon email | Haute | Realise |
-| Auth | En tant que user je me connecte | Haute | Realise |
-| Game | En tant que joueur je joue un niveau | Haute | Realise |
-| Game | En tant que joueur je reponds a un quiz | Haute | Realise |
-| Game | En tant que joueur je gagne des aides | Haute | Realise |
-| Score | En tant que joueur je sauvegarde un score | Haute | Realise |
-| Leaderboard | En tant que joueur je vois le podium | Haute | Realise |
-| Admin | En tant qu'admin je gere les questions | Haute | Realise |
-| Profile | En tant que user je consulte mon profil | Moyenne | Realise |
-| UX | En tant que mobile user je joue confortablement | Haute | Realise |
-| Security | En tant qu'admin je protege les endpoints | Haute | Realise |
-| CI | En tant qu'equipe je veux tests auto | Haute | A faire |
-| Analytics | En tant que product owner je vois retention | Moyenne | A faire |
-| Content | En tant que formateur je veux importer quiz CSV | Moyenne | A faire |
+| Epic        | User Story                                      | Priorite | Statut  |
+| ----------- | ----------------------------------------------- | -------- | ------- |
+| Auth        | En tant que visiteur je cree un compte          | Haute    | Realise |
+| Auth        | En tant que user je verifie mon email           | Haute    | Realise |
+| Auth        | En tant que user je me connecte                 | Haute    | Realise |
+| Game        | En tant que joueur je joue un niveau            | Haute    | Realise |
+| Game        | En tant que joueur je reponds a un quiz         | Haute    | Realise |
+| Game        | En tant que joueur je gagne des aides           | Haute    | Realise |
+| Score       | En tant que joueur je sauvegarde un score       | Haute    | Realise |
+| Leaderboard | En tant que joueur je vois le podium            | Haute    | Realise |
+| Admin       | En tant qu'admin je gere les questions          | Haute    | Realise |
+| Profile     | En tant que user je consulte mon profil         | Moyenne  | Realise |
+| UX          | En tant que mobile user je joue confortablement | Haute    | Realise |
+| Security    | En tant qu'admin je protege les endpoints       | Haute    | Realise |
+| CI          | En tant qu'equipe je veux tests auto            | Haute    | A faire |
+| Analytics   | En tant que product owner je vois retention     | Moyenne  | A faire |
+| Content     | En tant que formateur je veux importer quiz CSV | Moyenne  | A faire |
 
 \newpage
 
 ## 18.6 Annexe F - Registre des risques
 
-| Risque | Probabilite | Impact | Plan de mitigation |
-|---|---|---|---|
-| Incoherence moteur DB | Moyenne | Eleve | Choix unique DB + migration |
-| Absence tests auto | Elevee | Eleve | CI tests unit/integration |
-| Saturation contenu quiz | Moyenne | Moyen | process editorial trimestriel |
-| Regressions gameplay | Moyenne | Moyen | campagne tests scenario |
-| Erreurs config env prod | Moyenne | Eleve | check-list deploiement |
-| Vol token navigateur | Faible | Eleve | expiration courte + hygiene |
-| CORS mal configure | Moyenne | Moyen | env stricte + test preprod |
+| Risque                  | Probabilite | Impact | Plan de mitigation            |
+| ----------------------- | ----------- | ------ | ----------------------------- |
+| Incoherence moteur DB   | Moyenne     | Eleve  | Choix unique DB + migration   |
+| Absence tests auto      | Elevee      | Eleve  | CI tests unit/integration     |
+| Saturation contenu quiz | Moyenne     | Moyen  | process editorial trimestriel |
+| Regressions gameplay    | Moyenne     | Moyen  | campagne tests scenario       |
+| Erreurs config env prod | Moyenne     | Eleve  | check-list deploiement        |
+| Vol token navigateur    | Faible      | Eleve  | expiration courte + hygiene   |
+| CORS mal configure      | Moyenne     | Moyen  | env stricte + test preprod    |
 
 \newpage
 
@@ -1363,56 +1388,56 @@ flowchart LR
 
 ## 18.8 Annexe H - Journal de conformite RGPD (mode projet)
 
-| Sujet | Etat | Commentaire |
-|---|---|---|
-| Information utilisateur | Partiel | Page legal presente |
-| Consentement explicite | A renforcer | Clarifier cases consentement |
-| Droit d'acces | A prevoir | endpoint export profil |
-| Droit suppression | A prevoir | endpoint delete account |
-| Minimisation data | Correct | champs necessaires seulement |
-| Securite des donnees | Correct | hash + auth + roles |
-| Journal incidents | A mettre | procedure incident response |
+| Sujet                   | Etat        | Commentaire                  |
+| ----------------------- | ----------- | ---------------------------- |
+| Information utilisateur | Partiel     | Page legal presente          |
+| Consentement explicite  | A renforcer | Clarifier cases consentement |
+| Droit d'acces           | A prevoir   | endpoint export profil       |
+| Droit suppression       | A prevoir   | endpoint delete account      |
+| Minimisation data       | Correct     | champs necessaires seulement |
+| Securite des donnees    | Correct     | hash + auth + roles          |
+| Journal incidents       | A mettre    | procedure incident response  |
 
 \newpage
 
 ## 18.9 Annexe I - Structure et plan du site (detail)
 
-| Niveau | Route | Composant principal | Donnees |
-|---|---|---|---|
-| 1 | / | HomePage | statique + call to action |
-| 1 | /play | PlayPage + MahjongBoard | state local + API optionnelle |
-| 1 | /auth | AuthPage | API auth |
-| 1 | /leaderboard | LeaderboardPage | API leaderboard |
-| 1 | /profile | ProfilePage | API me + progression |
-| 1 | /faq | FaqPage | contenu statique |
-| 1 | /legal | LegalPage | contenu statique |
-| 1 | /invite | InvitePage | API invites |
+| Niveau | Route        | Composant principal     | Donnees                       |
+| ------ | ------------ | ----------------------- | ----------------------------- |
+| 1      | /            | HomePage                | statique + call to action     |
+| 1      | /play        | PlayPage + MahjongBoard | state local + API optionnelle |
+| 1      | /auth        | AuthPage                | API auth                      |
+| 1      | /leaderboard | LeaderboardPage         | API leaderboard               |
+| 1      | /profile     | ProfilePage             | API me + progression          |
+| 1      | /faq         | FaqPage                 | contenu statique              |
+| 1      | /legal       | LegalPage               | contenu statique              |
+| 1      | /invite      | InvitePage              | API invites                   |
 
 \newpage
 
 ## 18.10 Annexe J - Matrice de tra cabilite exigences
 
-| Exigence | Source besoin | Composant code | Validation |
-|---|---|---|---|
-| Auth JWT | Cahier des charges | authController + middleware | tests API |
-| CRUD Questions | Admin contenu | questionRoutes/controller/model | tests API |
-| Leaderboard | Motivation utilisateur | leaderboard endpoints | test manuel |
-| Responsive | Usage mobile | styles + composants | test multi ecrans |
-| Deploiement Docker | Reproductibilite | docker-compose | run local |
-| Securite de base | Qualite | helmet/cors/rate-limit/bcrypt | audit manuel |
+| Exigence           | Source besoin          | Composant code                  | Validation        |
+| ------------------ | ---------------------- | ------------------------------- | ----------------- |
+| Auth JWT           | Cahier des charges     | authController + middleware     | tests API         |
+| CRUD Questions     | Admin contenu          | questionRoutes/controller/model | tests API         |
+| Leaderboard        | Motivation utilisateur | leaderboard endpoints           | test manuel       |
+| Responsive         | Usage mobile           | styles + composants             | test multi ecrans |
+| Deploiement Docker | Reproductibilite       | docker-compose                  | run local         |
+| Securite de base   | Qualite                | helmet/cors/rate-limit/bcrypt   | audit manuel      |
 
 \newpage
 
 ## 18.11 Annexe K - Feuille de route 6 mois
 
-| Mois | Objectif | Livrable |
-|---|---|---|
-| M1 | Stabilisation QA | suite tests API v1 |
-| M2 | Harmonisation DB | migration unique + scripts |
-| M3 | Telemetrie | dashboard retention/erreurs |
-| M4 | Contenu quiz | +200 questions niveaues |
-| M5 | Features sociales | saison + badges |
-| M6 | Offre pedagogique | export progression formateur |
+| Mois | Objectif          | Livrable                     |
+| ---- | ----------------- | ---------------------------- |
+| M1   | Stabilisation QA  | suite tests API v1           |
+| M2   | Harmonisation DB  | migration unique + scripts   |
+| M3   | Telemetrie        | dashboard retention/erreurs  |
+| M4   | Contenu quiz      | +200 questions niveaues      |
+| M5   | Features sociales | saison + badges              |
+| M6   | Offre pedagogique | export progression formateur |
 
 \newpage
 
@@ -1440,17 +1465,17 @@ flowchart LR
 
 ## 18.14 Annexe N - Glossaire technique (selection)
 
-| Terme | Definition courte |
-|---|---|
-| API | Interface de communication entre applications |
-| MVC | Separation Model / View / Controller |
-| JWT | Jeton signe pour authentification |
-| CRUD | Create Read Update Delete |
-| CORS | Controle origines autorisees |
-| Rate limit | Limitation du debit requetes |
-| Hash bcrypt | Protection mot de passe |
-| Responsive | UI adaptee multi ecrans |
-| CI/CD | Integration et deploiement continus |
+| Terme       | Definition courte                             |
+| ----------- | --------------------------------------------- |
+| API         | Interface de communication entre applications |
+| MVC         | Separation Model / View / Controller          |
+| JWT         | Jeton signe pour authentification             |
+| CRUD        | Create Read Update Delete                     |
+| CORS        | Controle origines autorisees                  |
+| Rate limit  | Limitation du debit requetes                  |
+| Hash bcrypt | Protection mot de passe                       |
+| Responsive  | UI adaptee multi ecrans                       |
+| CI/CD       | Integration et deploiement continus           |
 
 \newpage
 
@@ -1519,101 +1544,121 @@ Ces elements sont decrits et maintenus dans la documentation de structure de dev
 ## 18.20 Annexe T - Annexes longues (fiches 1 a 20)
 
 ### Fiche 01 - Etude de marche detaillee
+
 Le marche cible combine jeux casual et apprentissage web. Les usages dominants privilegient des sessions courtes, souvent mobile first, avec une attente forte de feedback immediat. Cette fiche formalise les hypotheses de traction et les limites de la niche initiale.
 
 \newpage
 
 ### Fiche 02 - Cible utilisateurs
+
 Le coeur de cible est constitue d'apprenants techniques entre 16 et 40 ans, avec segment principal 18-30. Les attentes convergent autour de la progression visible, de la simplicite de prise en main et d'une valeur pedagogique non punitive.
 
 \newpage
 
 ### Fiche 03 - Proposition de valeur
+
 Le produit propose de transformer des moments de jeu en progression competence. La boucle gameplay n'est pas interrompue brutalement par les quiz; elle est enrichie par un systeme de recompense qui conserve la motivation.
 
 \newpage
 
 ### Fiche 04 - Positionnement concurrentiel
+
 Le positionnement retenu est "serious casual": assez ludique pour fideliser, assez technique pour apprendre. Le projet evite la posture "cours de code" et adopte la posture "jeu qui entraine".
 
 \newpage
 
 ### Fiche 05 - SWOT approfondi
+
 Les forces internes (concept, architecture) contrebalancent des risques operationnels (contenu, tests). La strategie prioritaire consiste a fiabiliser la qualite logicielle tout en accelerant l'enrichissement des contenus.
 
 \newpage
 
 ### Fiche 06 - Parcours MVP
+
 Le MVP doit permettre une experience complete: decouverte, partie, inscription, verification email, connexion, score, classement. Cette coherence bout en bout prime sur la multiplication precoce des features.
 
 \newpage
 
 ### Fiche 07 - Exigences de performance
+
 Les objectifs initiaux privilegient la fluidite percue: chargement rapide, interactions reactives, transitions simples. La metrique cle est le temps avant premiere action utile.
 
 \newpage
 
 ### Fiche 08 - Exigences de securite
+
 Les standards minimaux (hash bcrypt, JWT signe, role admin, rate limit, CORS strict) sont indispensables des le MVP. Les renforcements futurs incluent validation schema stricte et observabilite securite.
 
 \newpage
 
 ### Fiche 09 - Architecture backend
+
 Le decoupage route/controller/model facilite maintenance et relecture. Le middleware centralise les controles transverses. Cette structure permet d'ajouter des endpoints sans detruire la lisibilite globale.
 
 \newpage
 
 ### Fiche 10 - Architecture frontend
+
 Le frontend React est organise en pages, composants, donnees et services. Cette separation rend explicite la frontiere entre presentation, logique de jeu et communication API.
 
 \newpage
 
 ### Fiche 11 - Moteur gameplay
+
 Le moteur de jeu gere generation de plateaux, regles de tuiles libres, comptage des paires et mecanismes d'aide. L'objectif est de limiter la frustration tout en conservant le challenge.
 
 \newpage
 
 ### Fiche 12 - Mecanique quiz
+
 Le quiz est un accelerateur de progression. Bonne reponse: avantage tactique; mauvaise reponse: cout mesurable mais non bloquant. Le design favorise l'apprentissage iteratif.
 
 \newpage
 
 ### Fiche 13 - Persistence score
+
 La persistence en mode connecte permet classement et progression durable. Le mode local garantit une experience continue en cas d'indisponibilite API.
 
 \newpage
 
 ### Fiche 14 - Base de donnees
+
 Le schema couvre utilisateurs, roles, progression, scores, quiz et tokens. La qualite de modelisation conditionne la fiabilite du produit a moyen terme.
 
 \newpage
 
 ### Fiche 15 - MCD/MLD/MPD
+
 La progression conceptuel -> logique -> physique clarifie les decisions. Elle facilite l'alignement entre besoin metier, structure relationnelle et implementation SQL.
 
 \newpage
 
 ### Fiche 16 - DDL et scripts
+
 Les scripts schema/seed assurent reproductibilite et onboarding. Ils doivent rester synchronises avec les modeles applicatifs pour eviter les divergences runtime.
 
 \newpage
 
 ### Fiche 17 - Deploiement Docker
+
 Docker simplifie demonstrations, integration et reprise d'environnement. Le couplage compose web/api/db permet des scenarios de validation rapides.
 
 \newpage
 
 ### Fiche 18 - Deploiement cloud
+
 Render fournit une voie de publication rapide. AlwaysData offre une alternative mutualisee. Le choix final depend des contraintes budget, DB et flexibilite ops.
 
 \newpage
 
 ### Fiche 19 - Strategie tests
+
 La priorite est d'introduire des tests automatises sur endpoints critiques et logique gameplay. Le but est de reduire les regressions lors des evolutions rapides.
 
 \newpage
 
 ### Fiche 20 - Qualite continue
+
 La qualite continue combine conventions de code, revues PR, tests et checklists de deploiement. Cette discipline augmente la robustesse percue par les utilisateurs.
 
 \newpage

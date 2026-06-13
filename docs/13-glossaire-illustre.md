@@ -79,7 +79,7 @@ function signToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "2h" }
+    { expiresIn: process.env.JWT_EXPIRES_IN || "2h" },
   );
 }
 ```
@@ -94,7 +94,10 @@ Exemple:
 // frontend/src/services/api.js
 export async function apiFetch(path, options = {}) {
   const token = localStorage.getItem("mmw_token");
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
   if (!response.ok) throw new Error("Erreur API");
@@ -124,9 +127,11 @@ Exemple:
 ```jsx
 // frontend/src/pages/LeaderboardPage.jsx
 useEffect(() => {
-  apiFetch("/leaderboard").then(setRows).catch(() => {
-    setError("API indisponible");
-  });
+  apiFetch("/leaderboard")
+    .then(setRows)
+    .catch(() => {
+      setError("API indisponible");
+    });
 }, []);
 ```
 
@@ -166,8 +171,8 @@ base: [
   "...######...",
   "..########..",
   "...######...",
-  "....####...."
-]
+  "....####....",
+];
 ```
 
 ## 12) Regle tuile libre
@@ -178,9 +183,27 @@ Exemple:
 
 ```js
 // frontend/src/components/MahjongBoard.jsx
-const hasAbove = allTiles.some((other) => !other.removed && other.z > tile.z && other.x === tile.x && other.y === tile.y);
-const hasLeft = allTiles.some((other) => !other.removed && other.z === tile.z && other.y === tile.y && other.x === tile.x - 1);
-const hasRight = allTiles.some((other) => !other.removed && other.z === tile.z && other.y === tile.y && other.x === tile.x + 1);
+const hasAbove = allTiles.some(
+  (other) =>
+    !other.removed &&
+    other.z > tile.z &&
+    other.x === tile.x &&
+    other.y === tile.y,
+);
+const hasLeft = allTiles.some(
+  (other) =>
+    !other.removed &&
+    other.z === tile.z &&
+    other.y === tile.y &&
+    other.x === tile.x - 1,
+);
+const hasRight = allTiles.some(
+  (other) =>
+    !other.removed &&
+    other.z === tile.z &&
+    other.y === tile.y &&
+    other.x === tile.x + 1,
+);
 return !hasLeft || !hasRight;
 ```
 
@@ -259,5 +282,6 @@ npm run build
 ---
 
 Pour aller plus loin:
+
 - Voir aussi docs/09-architecture-code-runtime.md
 - Puis appliquer le parcours docs/10-guide-lecture-60min.md
