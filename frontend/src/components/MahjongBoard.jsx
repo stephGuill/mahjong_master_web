@@ -376,6 +376,7 @@ export default function MahjongBoard() {
   const [message, setMessage] = useState("Trouve les paires pour vider la map.");
   const [quiz, setQuiz] = useState(null);
   const [syncMessage, setSyncMessage] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
   const [lastSubmittedLevel, setLastSubmittedLevel] = useState(0);
   const [levelPulse, setLevelPulse] = useState(false);
   const autoShuffleRef = useRef(false);
@@ -479,36 +480,7 @@ export default function MahjongBoard() {
 
   useEffect(() => {
     async function submitLevelScore() {
-      const token = localStorage.getItem("mmw_token");
-      if (!token) return;
-
-      try {
-        const elapsedSeconds = Math.max(
-          1,
-          Math.floor((Date.now() - levelStartRef.current) / 1000)
-        );
-
-        // Sync backend uniquement si utilisateur authentifie.
-        await apiFetch("/games", {
-          method: "POST",
-          body: JSON.stringify({
-            mode: "online",
-            levelReached: level,
-            score,
-            durationSeconds: elapsedSeconds,
-            rewardInventory: {
-              joker: jokerPairs,
-              shuffle: shuffleTokens,
-              intuition: intuitionTokens,
-              undo: undoTokens
-            }
-          })
-        });
-
-        setSyncMessage("Score synchronise avec le classement en ligne.");
-      } catch {
-        setSyncMessage("Synchronisation du score indisponible pour ce niveau.");
-      }
+      await syncProgress({ reason: "level-complete" });
     }
 
     if (remainingNormal === 0 && lastSubmittedLevel !== level) {
@@ -526,8 +498,65 @@ export default function MahjongBoard() {
     undoTokens
   ]);
 
-  function goToNextLevel() {
+  async function syncProgress({ reason = "manual" } = {}) {
+    const token = localStorage.getItem("mmw_token");
+    if (!token) {
+      setSyncMessage("Connecte-toi pour sauvegarder score et profil.");
+      return false;
+    }
+
+    setIsSyncing(true);
+
+    try {
+      const elapsedSeconds = Math.max(
+        1,
+        Math.floor((Date.now() - levelStartRef.current) / 1000)
+      );
+
+      await apiFetch("/games", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "online",
+          levelReached: level,
+          score,
+          durationSeconds: elapsedSeconds,
+          rewardInventory: {
+            joker: jokerPairs,
+            shuffle: shuffleTokens,
+            intuition: intuitionTokens,
+            undo: undoTokens
+          }
+        })
+      });
+
+      // Rehydrate le profil local pour afficher la progression a jour partout.
+      const me = await apiFetch("/auth/me");
+      if (me?.user) {
+        localStorage.setItem("mmw_user", JSON.stringify(me.user));
+        window.dispatchEvent(new Event("mmw-auth-changed"));
+      }
+
+      setSyncMessage(
+        reason === "manual"
+          ? "Progression sauvegardee avec succes."
+          : "Score synchronise avec le classement en ligne."
+      );
+      return true;
+    } catch {
+      setSyncMessage("Synchronisation du score indisponible pour ce niveau.");
+      return false;
+    } finally {
+      setIsSyncing(false);
+    }
+  }
+
+  async function goToNextLevel() {
     // Transition de niveau + recompenses de ressources gameplay.
+    if (lastSubmittedLevel !== level) {
+      setLastSubmittedLevel(level);
+      await syncProgress({ reason: "level-complete" });
+    }
+
     const nextLevel = level + 1;
     const reward = getLevelRewardBundle(nextLevel, activeTuning);
 
@@ -823,6 +852,13 @@ export default function MahjongBoard() {
         </p>
         <p>Score actuel: {score}</p>
         {syncMessage && <p className="status-text text-sm">{syncMessage}</p>}
+        <button
+          className="btn-ghost inline-flex"
+          onClick={() => syncProgress({ reason: "manual" })}
+          disabled={isSyncing}
+        >
+          {isSyncing ? "Sauvegarde..." : "Sauvegarder progression"}
+        </button>
         <button className="btn-primary inline-flex level-up-btn" onClick={goToNextLevel}>
           Passer au niveau suivant
         </button>
@@ -898,6 +934,15 @@ export default function MahjongBoard() {
 
       <p className="status-text px-1 text-sm">{message}</p>
       {syncMessage && <p className="status-text px-1 text-sm">{syncMessage}</p>}
+      <div className="px-1">
+        <button
+          className="btn-ghost"
+          onClick={() => syncProgress({ reason: "manual" })}
+          disabled={isSyncing}
+        >
+          {isSyncing ? "Sauvegarde..." : "Sauvegarder progression"}
+        </button>
+      </div>
       {isDeadlocked && (
         <p className="status-text px-1 text-sm">
           Plateau bloque: auto-melange declenche, sinon utilisez Reprendre pour continuer.

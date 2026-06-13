@@ -6,6 +6,21 @@ import { sendFriendInviteEmail } from "../services/mailService.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function isFallbackDevEnabled() {
+  const explicit = String(process.env.INVITE_DEV_FALLBACK || "").toLowerCase();
+  if (explicit === "true") {
+    return true;
+  }
+  if (explicit === "false") {
+    return false;
+  }
+  return process.env.NODE_ENV !== "production";
+}
+
+function isSmtpTransportError(error) {
+  return ["EAUTH", "ETIMEDOUT", "ESOCKET", "ECONNECTION"].includes(error?.code);
+}
+
 function normalizeEmails(input) {
   const source = Array.isArray(input) ? input : [input];
   return source
@@ -71,6 +86,8 @@ export async function sendInvites(req, res, next) {
     const appUrl = process.env.APP_URL || "http://localhost:5173";
     const sender = await findUserSnapshotById(req.user.id);
     const senderName = sender?.username || req.user.email;
+    const fallbackEnabled = isFallbackDevEnabled();
+    const previewLinks = [];
 
     for (const recipientEmail of recipients) {
       const { token, jti } = signInviteToken({
@@ -92,11 +109,33 @@ export async function sendInvites(req, res, next) {
         inviteMessage
       });
 
-      await sendFriendInviteEmail({
-        to: recipientEmail,
-        senderName,
-        inviteUrl,
-        inviteMessage
+      try {
+        await sendFriendInviteEmail({
+          to: recipientEmail,
+          senderName,
+          inviteUrl,
+          inviteMessage
+        });
+      } catch (mailError) {
+        if (fallbackEnabled && isSmtpTransportError(mailError)) {
+          previewLinks.push({
+            recipientEmail,
+            inviteUrl,
+            errorCode: mailError.code || "UNKNOWN"
+          });
+          console.log("[invite-dev-fallback]", recipientEmail, inviteUrl, mailError.code || "UNKNOWN");
+          continue;
+        }
+        throw mailError;
+      }
+    }
+
+    if (previewLinks.length > 0) {
+      return res.status(201).json({
+        message: "Invitations preparees en mode fallback dev (SMTP indisponible). Utilise les liens ci-dessous pour tester.",
+        sent: recipients.length,
+        fallback: true,
+        invitePreviewLinks: previewLinks
       });
     }
 
@@ -105,6 +144,18 @@ export async function sendInvites(req, res, next) {
       sent: recipients.length
     });
   } catch (error) {
+    if (error?.code === "EAUTH") {
+      return res.status(502).json({
+        message: "Echec SMTP: identifiants Gmail invalides. Utilise un mot de passe d'application Gmail (16 caracteres) puis redemarre l'API."
+      });
+    }
+
+    if (error?.code === "ETIMEDOUT" || error?.code === "ESOCKET" || error?.code === "ECONNECTION") {
+      return res.status(502).json({
+        message: "Echec SMTP: serveur mail injoignable. Verifie SMTP_HOST/SMTP_PORT/SMTP_SECURE."
+      });
+    }
+
     return next(error);
   }
 }
