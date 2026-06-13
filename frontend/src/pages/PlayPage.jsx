@@ -1,0 +1,22 @@
+// Ecran de jeu: encapsule le moteur Mahjong principal.
+import MahjongBoard from "../components/MahjongBoard.jsx";
+
+/**
+ * Page de jeu principal.
+ * @returns {JSX.Element}
+ */
+export default function PlayPage() {
+  return (
+    <section className="space-y-4">
+      {/* Encadré d'introduction avant le plateau interactif. */}
+      <article className="card">
+        <h1 className="section-title">Salon de jeu</h1>
+        <p className="status-text">
+          Regles du Mahjong revisite: associe les paires libres, declenche les quiz et depense tes jokers
+          pour accelerer ton avance.
+        </p>
+      </article>
+      <MahjongBoard />
+    </section>
+  );
+}

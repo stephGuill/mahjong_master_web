@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mahjong-master-web.netlify.app/sitemap.xml
