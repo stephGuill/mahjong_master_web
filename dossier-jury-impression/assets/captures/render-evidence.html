@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Render Evidence</title>
+  <style>
+    body { font-family: Consolas, monospace; margin: 24px; background:#0f172a; color:#e2e8f0; }
+    h1 { font-family: Arial, sans-serif; color:#f8fafc; }
+    pre { background:#111827; padding:16px; border:1px solid #334155; border-radius:8px; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Preuve de configuration Render (render.yaml)</h1>
+  <pre>services:
+  - type: web
+    name: mahjong-master-api
+    env: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: PORT
+        value: 4000
+      - key: JWT_EXPIRES_IN
+        value: 2h
+
+Variables sensibles a definir dans Render Dashboard:
+DATABASE_URL, JWT_SECRET, CORS_ORIGIN, APP_URL, SMTP_HOST, SMTP_PORT,
+SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM</pre>
+</body>
+</html>
