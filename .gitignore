@@ -1,7 +1,7 @@
-node_modules
+.node_modules
 .env
 *.log
-dist
+.dist
 coverage
 .vscode
 .DS_Store
