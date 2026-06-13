@@ -371,5 +371,149 @@ export const quizQuestions = [
     options: ["Error budget SLO", "Nombre de branches Git", "Version Node locale", "Taille de l'equipe"],
     answerIndex: 0,
     explanation: "L'error budget relie disponibilite cible et fiabilite observee."
+  },
+  {
+    id: 43,
+    level: 1,
+    question: "Quel element HTML cree un lien cliquable ?",
+    options: ["<link>", "<a>", "<button>", "<href>"],
+    answerIndex: 1,
+    explanation: "La balise <a> sert a creer un lien hypertexte."
+  },
+  {
+    id: 44,
+    level: 1,
+    question: "Quel format est le plus courant pour echanger des donnees JSON ?",
+    options: ["Texte structure", "Image binaire", "Archive zip", "Feuille de style"],
+    answerIndex: 0,
+    explanation: "JSON est un format texte structure tres utilise pour les API."
+  },
+  {
+    id: 45,
+    level: 2,
+    question: "Quel verbe HTTP sert souvent a supprimer une ressource ?",
+    options: ["GET", "POST", "DELETE", "PUT"],
+    answerIndex: 2,
+    explanation: "DELETE est utilise pour supprimer une ressource cote serveur."
+  },
+  {
+    id: 46,
+    level: 2,
+    question: "Quel mot-cle SQL filtre les lignes selon une condition ?",
+    options: ["ORDER BY", "WHERE", "JOIN", "LIMIT"],
+    answerIndex: 1,
+    explanation: "WHERE permet de filtrer les lignes d'une requete SQL."
+  },
+  {
+    id: 47,
+    level: 3,
+    question: "A quoi sert principalement un index dans une base de donnees ?",
+    options: ["A decorer les tables", "A accelerer les recherches", "A compresser les images", "A chiffrer les lignes"],
+    answerIndex: 1,
+    explanation: "Un index aide la base a retrouver plus vite les lignes ciblees."
+  },
+  {
+    id: 48,
+    level: 3,
+    question: "Quel hook React permet de memoriser une reference mutable ?",
+    options: ["useState", "useEffect", "useRef", "useMemo"],
+    answerIndex: 2,
+    explanation: "useRef conserve une valeur mutable sans provoquer de rerender."
+  },
+  {
+    id: 49,
+    level: 4,
+    question: "Quel code HTTP signale une erreur cote serveur ?",
+    options: ["200", "302", "500", "401"],
+    answerIndex: 2,
+    explanation: "500 indique une erreur interne du serveur."
+  },
+  {
+    id: 50,
+    level: 4,
+    question: "Quel outil permet de transformer du code source en paquet de production front ?",
+    options: ["Bundler", "Seeder", "Debugger", "Proxy DNS"],
+    answerIndex: 0,
+    explanation: "Un bundler regroupe et optimise les fichiers pour la production."
+  },
+  {
+    id: 51,
+    level: 5,
+    question: "Quelle pratique aide le plus a rendre une API plus simple a maintenir ?",
+    options: ["Tout mettre dans un seul fichier", "Separer routes, controleurs et services", "Supprimer les tests", "Eviter les noms de fonctions"],
+    answerIndex: 1,
+    explanation: "Une separation claire des couches facilite la maintenance et l'evolution."
+  },
+  {
+    id: 52,
+    level: 5,
+    question: "Quel mot-cle SQL trie les resultats ?",
+    options: ["GROUP BY", "ORDER BY", "HAVING", "UNION"],
+    answerIndex: 1,
+    explanation: "ORDER BY permet de trier les lignes d'un resultat SQL."
+  },
+  {
+    id: 53,
+    level: 6,
+    question: "Quel principe consiste a ne donner que les droits necessaires ?",
+    options: ["Fail open", "Moindre privilege", "Cache brutal", "Monolithe fort"],
+    answerIndex: 1,
+    explanation: "Le moindre privilege limite l'impact d'un compte ou service compromis."
+  },
+  {
+    id: 54,
+    level: 6,
+    question: "Quel format de fichier est souvent utilise pour definir un conteneur Docker ?",
+    options: ["Dockerfile", "Package.lock", "Env.json", "Build.md"],
+    answerIndex: 0,
+    explanation: "Le Dockerfile decrit les etapes de build d'une image."
+  },
+  {
+    id: 55,
+    level: 7,
+    question: "Quel pattern permet de reduire le couplage entre emetteur et receveur ?",
+    options: ["Observer", "Singleton", "Factory", "Decorator"],
+    answerIndex: 0,
+    explanation: "Observer permet de notifier plusieurs consommateurs sans liaison forte."
+  },
+  {
+    id: 56,
+    level: 7,
+    question: "Quel mot-cle SQL sert a combiner les lignes de deux tables ?",
+    options: ["JOIN", "VIEW", "INDEX", "TRIGGER"],
+    answerIndex: 0,
+    explanation: "JOIN permet de relier des lignes de tables differentes."
+  },
+  {
+    id: 57,
+    level: 8,
+    question: "Quel indicateur aide a suivre la qualite de service plutot que la seule charge ?",
+    options: ["SLO", "Nom du fichier", "Theme CSS", "Taille du bundle"],
+    answerIndex: 0,
+    explanation: "Un SLO mesure un objectif de qualite de service."
+  },
+  {
+    id: 58,
+    level: 8,
+    question: "Quelle pratique frontend aide le plus contre le chargement initial trop lourd ?",
+    options: ["Lazy loading", "Inline tout", "Supprimer le cache", "Montrer plus de polices"],
+    answerIndex: 0,
+    explanation: "Le lazy loading retarde le chargement des ressources non immediates."
+  },
+  {
+    id: 59,
+    level: 9,
+    question: "Quel systeme de mise a jour limite la prise de risque lors d'un deploiement ?",
+    options: ["Blue-green", "Hard reset", "One-shot", "Patch manuel"],
+    answerIndex: 0,
+    explanation: "Le blue-green facilite le basculement et le retour arriere rapide."
+  },
+  {
+    id: 60,
+    level: 10,
+    question: "Quel signal permet le mieux de detecter une degradation progressive en production ?",
+    options: ["Tendance des p95 et erreurs", "Nombre d'icones", "Version du navigateur", "Theme local"],
+    answerIndex: 0,
+    explanation: "Combiner latence p95 et erreurs permet de voir une degradation avant la panne."
   }
 ];
