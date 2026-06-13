@@ -13,11 +13,10 @@ import FaqPage from "./pages/FaqPage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
 
 // Navigation principale reutilisee par le header desktop et le panneau mobile.
-const links = [
+const publicLinks = [
   { to: "/", label: "Accueil" },
   { to: "/play", label: "Jouer" },
   { to: "/leaderboard", label: "Podium" },
-  { to: "/auth", label: "Connexion" },
   { to: "/faq", label: "FAQ" },
   { to: "/legal", label: "RGPD" }
 ];
@@ -29,12 +28,34 @@ const links = [
 export default function App() {
   // Etat d'ouverture du menu lateral mobile.
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(localStorage.getItem("mmw_token")));
   const location = useLocation();
+
+  const links = [
+    ...publicLinks,
+    isAuthenticated
+      ? { to: "/profile", label: "Mon Profil" }
+      : { to: "/auth", label: "Connexion" }
+  ];
 
   // A chaque navigation, on referme le panneau mobile pour garder l'interface propre.
   useEffect(() => {
     setIsMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    function syncAuthFromStorage() {
+      setIsAuthenticated(Boolean(localStorage.getItem("mmw_token")));
+    }
+
+    window.addEventListener("storage", syncAuthFromStorage);
+    window.addEventListener("mmw-auth-changed", syncAuthFromStorage);
+
+    return () => {
+      window.removeEventListener("storage", syncAuthFromStorage);
+      window.removeEventListener("mmw-auth-changed", syncAuthFromStorage);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-scene text-ink">

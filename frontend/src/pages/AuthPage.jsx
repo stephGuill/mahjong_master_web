@@ -1,5 +1,6 @@
 // Page d'authentification unifiee: connexion + inscription.
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api.js";
 
 /**
@@ -11,6 +12,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [status, setStatus] = useState("");
+  const navigate = useNavigate();
 
   /** @param {React.ChangeEvent<HTMLInputElement>} event */
   function onChange(event) {
@@ -40,7 +42,9 @@ export default function AuthPage() {
         // Persistance session cote navigateur pour les appels API suivants.
         localStorage.setItem("mmw_token", data.token);
         localStorage.setItem("mmw_user", JSON.stringify(data.user));
+        window.dispatchEvent(new Event("mmw-auth-changed"));
         setStatus("Connecte avec succes.");
+        navigate("/profile");
       } else {
         setStatus(data.message || "Compte cree. Confirme ton email puis connecte-toi.");
         setMode("login");
@@ -109,6 +113,30 @@ export default function AuthPage() {
           {mode === "login" ? "Se connecter" : "Creer un compte"}
         </button>
       </form>
+
+      <div className="space-y-3">
+        <p className="status-text text-center text-sm">
+          {mode === "login" ? "Ou connecter avec" : "Ou s'inscrire avec"}
+        </p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <a
+            className="btn-ghost text-center"
+            href="https://mail.google.com/"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            Google
+          </a>
+          <a
+            className="btn-ghost text-center"
+            href="https://account.apple.com/"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            Apple
+          </a>
+        </div>
+      </div>
 
       {status && <p className="status-text text-sm">{status}</p>}
     </section>

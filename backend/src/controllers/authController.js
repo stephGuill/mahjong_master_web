@@ -8,6 +8,7 @@ import {
   createEmailVerificationToken,
   createUser,
   findUserByEmail,
+  findUserByUsername,
   findUserSnapshotById,
   touchLastLogin
 } from "../models/userModel.js";
@@ -66,8 +67,15 @@ export async function register(req, res, next) {
       return res.status(400).json({ message: "Donnees invalides" });
     }
 
+    const normalizedUsername = String(username).trim();
     // Normalisation email pour eviter les doublons casse-insensible.
     const normalizedEmail = String(email).trim().toLowerCase();
+
+    const existingUsername = await findUserByUsername(normalizedUsername);
+    if (existingUsername) {
+      return res.status(409).json({ message: "Pseudo deja utilise" });
+    }
+
     const existing = await findUserByEmail(normalizedEmail);
     if (existing) {
       // 409 Conflict: l'email est deja associe a un compte.
@@ -77,7 +85,7 @@ export async function register(req, res, next) {
     // Facteur de cout 12: robuste contre le bruteforce en 2026.
     const passwordHash = await bcrypt.hash(password, 12);
     // createUser ouvre une transaction: user + progression + roles + cadeaux en un seul bloc.
-    const user = await createUser({ username: String(username).trim(), email: normalizedEmail, passwordHash });
+    const user = await createUser({ username: normalizedUsername, email: normalizedEmail, passwordHash });
 
     const { token, jti } = buildVerificationToken(user);
     // Le jti est hashe avant persistence pour ne jamais stocker le token brut.
@@ -92,19 +100,38 @@ export async function register(req, res, next) {
     const verifyUrl = `${appUrl}/auth/verify-email?token=${encodeURIComponent(token)}`;
 
     // En prod envoi SMTP, en local fallback log du lien de verification.
-    await sendVerificationEmail({
-      to: user.email,
-      username: user.username,
-      verifyUrl
-    });
+    let emailDeliveryFailed = false;
+    try {
+      await sendVerificationEmail({
+        to: user.email,
+        username: user.username,
+        verifyUrl
+      });
+    } catch (mailError) {
+      emailDeliveryFailed = true;
+      console.error("[auth.register] Email delivery failed:", mailError?.message || mailError);
+      console.log("[mail-dev] Verification URL:", verifyUrl);
+    }
 
     // On ne renvoie PAS de token de session ici: le compte n'est pas encore actif.
     // Le frontend doit inviter l'utilisateur a verifier son email.
     return res.status(201).json({
-      message: "Inscription reussie. Verifie ton email pour activer ton compte.",
-      emailVerificationRequired: true
+      message: emailDeliveryFailed
+        ? "Inscription reussie, mais l'email n'a pas pu etre envoye. Utilise le lien de verification en log serveur."
+        : "Inscription reussie. Verifie ton email pour activer ton compte.",
+      emailVerificationRequired: true,
+      emailDeliveryFailed
     });
   } catch (error) {
+    if (error?.code === "23505") {
+      if (String(error.constraint || "").includes("users_username_key")) {
+        return res.status(409).json({ message: "Pseudo deja utilise" });
+      }
+      if (String(error.constraint || "").includes("users_email_key")) {
+        return res.status(409).json({ message: "Email deja utilise" });
+      }
+      return res.status(409).json({ message: "Compte deja existant" });
+    }
     return next(error);
   }
 }
