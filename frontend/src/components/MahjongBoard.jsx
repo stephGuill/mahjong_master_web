@@ -304,17 +304,47 @@ function pickQuestion(level) {
 }
 
 function pickQuestionWithoutRepeat(level, usedIds) {
+  // Banque de questions adaptee au niveau: <= niveau courant.
   const pool = quizQuestions.filter((q) => q.level <= level);
   const source = pool.length ? pool : quizQuestions;
 
+  // Etape 1: essayer d'eviter les questions recemment jouees.
   const freshPool = source.filter((q) => !usedIds.has(q.id));
-  const finalPool = freshPool.length ? freshPool : source;
-
-  if (!freshPool.length) {
-    usedIds.clear();
+  if (freshPool.length > 0) {
+    const selected = freshPool[Math.floor(Math.random() * freshPool.length)];
+    usedIds.add(selected.id);
+    
+    // Maintenir un historique limité: garder seulement les 8 plus recentes.
+    if (usedIds.size > 8) {
+      // Convertir en array, supprimer la plus ancienne, reconstruire le Set.
+      const ids = Array.from(usedIds);
+      ids.shift();
+      usedIds.clear();
+      ids.forEach((id) => usedIds.add(id));
+    }
+    
+    return selected;
   }
 
-  return finalPool[Math.floor(Math.random() * finalPool.length)];
+  // Etape 2: si toutes les questions ont été jouées récemment, retirer la plus vieille.
+  const oldestId = usedIds.values().next().value;
+  if (oldestId !== undefined) {
+    usedIds.delete(oldestId);
+  }
+
+  // Retenter la selection avec la plus vieille question maintenant oubliée.
+  const retryPool = source.filter((q) => !usedIds.has(q.id));
+  const selected = retryPool[Math.floor(Math.random() * retryPool.length)] || source[0];
+  usedIds.add(selected.id);
+  
+  if (usedIds.size > 8) {
+    const ids = Array.from(usedIds);
+    ids.shift();
+    usedIds.clear();
+    ids.forEach((id) => usedIds.add(id));
+  }
+
+  return selected;
 }
 
 /**
@@ -324,6 +354,22 @@ function pickQuestionWithoutRepeat(level, usedIds) {
  */
 function cloneTiles(allTiles) {
   return allTiles.map((tile) => ({ ...tile }));
+}
+
+/**
+ * Supprime automatiquement la tuile normale restante si elle est seule.
+ * @param {Array<any>} allTiles
+ * @returns {Array<any>}
+ */
+function removeFinalNormalOrphan(allTiles) {
+  const remainingNormals = allTiles.filter((tile) => tile.type === "normal" && !tile.removed);
+
+  if (remainingNormals.length !== 1) {
+    return allTiles;
+  }
+
+  const orphanId = remainingNormals[0].id;
+  return allTiles.map((tile) => (tile.id === orphanId ? { ...tile, removed: true } : tile));
 }
 
 /**
@@ -450,7 +496,8 @@ export default function MahjongBoard() {
 
   useEffect(() => {
     // Filet de securite: si une seule tuile normale reste, on la retire pour eviter un soft-lock.
-    if (remainingNormal !== 1 || orphanResolvedRef.current || quiz) return;
+    // Important: ignorer le statut quiz ici, car on doit toujours pouvoir nettoyer une orpheline finale.
+    if (remainingNormal !== 1 || orphanResolvedRef.current) return;
 
     const orphan = tiles.find((tile) => tile.type === "normal" && !tile.removed);
     if (!orphan) return;
@@ -463,11 +510,12 @@ export default function MahjongBoard() {
       return next;
     });
     setMessage("Tuile orpheline retiree automatiquement: niveau valide.");
-  }, [quiz, remainingNormal, tiles]);
+  }, [remainingNormal, tiles]);
 
   useEffect(() => {
     // Auto-melange de securite pour eviter un soft-lock sur plateau bloque.
-    if (!isDeadlocked || quiz) {
+    // Important: ne pas bloquer si un quiz est actif (il se fermera et revelera l'etat reel).
+    if (!isDeadlocked) {
       autoShuffleRef.current = false;
       return;
     }
@@ -475,7 +523,13 @@ export default function MahjongBoard() {
     if (autoShuffleRef.current) return;
     autoShuffleRef.current = true;
 
-    reshuffleBoard(true);
+    // Attendre 500ms pour laisser fermer le quiz s'il est en cours.
+    const timer = setTimeout(() => {
+      // Verifier a nouveau que le plateau est toujours bloque (au cas ou le quiz s'est ferme).
+      reshuffleBoard(true);
+    }, quiz ? 500 : 0);
+
+    return () => clearTimeout(timer);
   }, [isDeadlocked, quiz]);
 
   useEffect(() => {
@@ -605,8 +659,10 @@ export default function MahjongBoard() {
       setScore(nextScore);
       persistBest(nextScore);
       setTiles((prev) =>
-        prev.map((tile) =>
-          tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+        removeFinalNormalOrphan(
+          prev.map((tile) =>
+            tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+          )
         )
       );
       setMessage("Bonne paire !");
@@ -633,7 +689,11 @@ export default function MahjongBoard() {
       const nextQuestion = pickQuestionWithoutRepeat(level, askedQuestionIdsRef.current);
       askedQuestionIdsRef.current.add(nextQuestion.id);
       setQuiz(nextQuestion);
-      setTiles((prev) => prev.map((item) => (item.id === tile.id ? { ...item, removed: true } : item)));
+      setTiles((prev) =>
+        removeFinalNormalOrphan(
+          prev.map((item) => (item.id === tile.id ? { ...item, removed: true } : item))
+        )
+      );
       setMessage("Tuile quiz activee: reponds bien pour gagner un joker double paire.");
       return;
     }
@@ -705,8 +765,10 @@ export default function MahjongBoard() {
     persistBest(nextScore);
     setJokerPairs((prev) => prev - 1);
     setTiles((prev) =>
-      prev.map((tile) =>
-        tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+      removeFinalNormalOrphan(
+        prev.map((tile) =>
+          tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+        )
       )
     );
     setMessage("Joker utilise: double paire retiree.");
