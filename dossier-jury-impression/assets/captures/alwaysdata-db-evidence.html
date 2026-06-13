@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>AlwaysData DB Evidence</title>
+  <style>
+    body { font-family: Consolas, monospace; margin: 24px; background:#111827; color:#e5e7eb; }
+    h1 { font-family: Arial, sans-serif; color:#f9fafb; }
+    pre { background:#0b1220; padding:16px; border:1px solid #374151; border-radius:8px; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Preuve architecture base SQL (schema.sql)</h1>
+  <pre>-- Schema MySQL 8+ (compatible phpMyAdmin / MariaDB 10.5+)
+CREATE DATABASE IF NOT EXISTS mahjong_master_web CHARACTER SET utf8mb4;
+USE mahjong_master_web;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT NOT NULL AUTO_INCREMENT,
+  username VARCHAR(80) NOT NULL,
+  email VARCHAR(120) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'player',
+  best_score INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_username (username),
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS games (
+  id INT NOT NULL AUTO_INCREMENT,
+  user_id INT NULL,
+  mode VARCHAR(20) NOT NULL DEFAULT 'online',
+  level_reached INT NOT NULL DEFAULT 1,
+  score INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB;</pre>
+</body>
+</html>
