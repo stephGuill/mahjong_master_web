@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fiche Memo - MAHJONG MASTER WEB</title>
+  <style>
+    :root { font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f6f6f6; color: #1f1f1f; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 8mm auto; background: #fff; padding: 14mm; box-sizing: border-box; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    h2 { margin: 14px 0 6px; font-size: 15px; }
+    p, li { font-size: 12px; line-height: 1.45; margin: 0 0 6px; }
+    ul, ol { margin: 0 0 8px 18px; padding: 0; }
+    code, pre { font-family: Consolas, monospace; font-size: 11px; }
+    pre { background: #f3f3f3; padding: 8px; border: 1px solid #ddd; overflow: auto; }
+    .page-break { page-break-before: always; }
+    @media print {
+      body { background: #fff; }
+      .sheet { margin: 0; width: auto; min-height: auto; box-shadow: none; padding: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <section class="sheet">
+    <h1>Fiche Memo - MAHJONG MASTER WEB (Page 1)</h1>
+    <h2>Stack</h2>
+    <ul>
+      <li>Frontend: React + Vite + CSS/Tailwind</li>
+      <li>Backend: Node.js + Express</li>
+      <li>DB: PostgreSQL</li>
+      <li>Auth: JWT + bcrypt</li>
+    </ul>
+
+    <h2>Arborescence mentale</h2>
+    <ul>
+      <li>Front: main.jsx, App.jsx, pages, MahjongBoard.jsx, services/api.js</li>
+      <li>Back: server.js, routes, controllers, models, middleware/authMiddleware.js</li>
+    </ul>
+
+    <h2>Flux 1 - Connexion utilisateur</h2>
+    <ol>
+      <li>POST /api/auth/login</li>
+      <li>authController.login valide credentials</li>
+      <li>JWT signé renvoyé</li>
+      <li>Front stocke mmw_token et mmw_user</li>
+    </ol>
+
+    <h2>Flux 2 - Partie et score</h2>
+    <ol>
+      <li>Fin de niveau côté MahjongBoard</li>
+      <li>POST /api/games si token présent</li>
+      <li>gameController.postGame crée la partie</li>
+      <li>updateBestScore met à jour le record</li>
+    </ol>
+
+    <h2>Flux 3 - Podium</h2>
+    <ol>
+      <li>GET /api/leaderboard</li>
+      <li>leaderboardController.getLeaderboard</li>
+      <li>getTopScores(limit)</li>
+      <li>Retour trié score desc</li>
+    </ol>
+
+    <h2>Sécurité</h2>
+    <ul>
+      <li>helmet</li>
+      <li>rate-limit</li>
+      <li>JWT sur routes protégées</li>
+      <li>bcrypt pour mots de passe</li>
+      <li>SQL paramétré</li>
+    </ul>
+  </section>
+
+  <section class="sheet page-break">
+    <h1>Fiche Memo - MAHJONG MASTER WEB (Page 2)</h1>
+    <h2>Règles gameplay</h2>
+    <ul>
+      <li>Tuile jouable: pas de tuile au-dessus + un côté libre</li>
+      <li>Quiz: bonne réponse = ressource</li>
+      <li>Ressources: joker, mélange, intuition, reprise</li>
+      <li>Anti-blocage: auto-mélange</li>
+    </ul>
+
+    <h2>Fichiers gameplay</h2>
+    <ul>
+      <li>frontend/src/components/MahjongBoard.jsx</li>
+      <li>frontend/src/data/boardLayouts.js</li>
+      <li>frontend/src/data/quizQuestions.js</li>
+    </ul>
+
+    <h2>Responsive mobile</h2>
+    <ul>
+      <li>Grille tuiles calibrée mobile</li>
+      <li>Barre sticky d’actions</li>
+      <li>Ligne contextuelle (blocage / coup précédent)</li>
+    </ul>
+
+    <h2>Commandes utiles</h2>
+    <pre>cd frontend
+npm run dev
+
+cd frontend
+npm run build
+
+cd backend
+npm run dev</pre>
+
+    <h2>Débogage rapide</h2>
+    <ul>
+      <li>API: tester /api/health</li>
+      <li>Auth: vérifier mmw_token</li>
+      <li>Podium: vérifier table games</li>
+      <li>Blocage: vérifier isTileFree et countFreePairs</li>
+    </ul>
+
+    <h2>Checklist livraison</h2>
+    <ul>
+      <li>Build frontend OK</li>
+      <li>Routes API testées</li>
+      <li>Mobile lisible</li>
+      <li>Aucun secret en dur</li>
+    </ul>
+  </section>
+</body>
+</html>
