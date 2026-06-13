@@ -10,7 +10,7 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/sql:/docker-entrypoint-initdb.d:ro
+      - ./backend/sql/schema.postgres.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
 
   api:
     build: ./backend

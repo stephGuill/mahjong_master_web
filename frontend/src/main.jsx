@@ -8,7 +8,7 @@ import "./styles.css";
 // Le routeur global doit entourer toute l'application pour que les pages puissent lire l'URL.
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <App />
     </BrowserRouter>
   </React.StrictMode>

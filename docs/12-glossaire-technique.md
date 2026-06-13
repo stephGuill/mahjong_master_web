@@ -23,6 +23,7 @@ Role: afficher l'interface, gerer les interactions de jeu, appeler l'API.
 
 URL exposee par le backend pour une action precise.
 Exemples:
+
 - `POST /api/auth/register`
 - `POST /api/games`
 - `GET /api/leaderboard`
@@ -41,6 +42,7 @@ Dans le projet: fichiers `backend/src/models/*.js`.
 
 Fonction intermediaire executee avant le controller.
 Exemples ici:
+
 - verification du JWT (`requireAuth`)
 - verification du role admin (`requireAdmin`)
 
@@ -81,6 +83,7 @@ Exemple: `{ email, password }` pour login.
 ## HTTP status codes
 
 Codes de reponse serveur:
+
 - `200`: succes
 - `201`: ressource creee
 - `400`: requete invalide
@@ -93,6 +96,7 @@ Codes de reponse serveur:
 
 Stockage local dans le navigateur.
 Ici, il sert a garder:
+
 - `mmw_token`
 - `mmw_user`
 - `mmw_best_local`
@@ -110,6 +114,7 @@ Syntaxe qui ressemble a du HTML dans du JavaScript (React).
 
 Fonction speciale React pour gerer etat/effets.
 Dans ce projet:
+
 - `useState`: etat local
 - `useEffect`: effets (chargement API, sync)
 - `useMemo`: calcul memoise
@@ -137,6 +142,7 @@ Mode de verification en developpement qui aide a detecter des problemes potentie
 
 Outil de build/dev server frontend rapide.
 Commandes typiques:
+
 - `npm run dev`
 - `npm run build`
 
@@ -153,6 +159,7 @@ Dans ce projet: classes CSS + media queries + barre sticky mobile.
 ## Plateau (layout ASCII)
 
 Representation textuelle d'une forme de niveau:
+
 - `#` = tuile
 - `.` = vide
 
@@ -161,6 +168,7 @@ Les layouts sont dans `frontend/src/data/boardLayouts.js`.
 ## Tuile libre
 
 Dans la logique du jeu, une tuile est jouable si:
+
 1. aucune tuile au-dessus
 2. au moins un cote lateral libre
 
@@ -199,6 +207,7 @@ Gestionnaire de connexions reutilisees vers la base pour de meilleures performan
 ## MVC (adaptation pratique ici)
 
 Architecture simplifiee:
+
 - Routes (entree HTTP)
 - Controllers (logique metier)
 - Models (acces DB)
