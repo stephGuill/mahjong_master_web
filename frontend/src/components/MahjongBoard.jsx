@@ -41,18 +41,145 @@ function shapeToSlots(lines, z = 0, offsetX = 0, offsetY = 0) {
 }
 
 /**
+ * Calcule les bornes d'un nuage de slots.
+ * @param {{x:number,y:number,z:number}[]} slots
+ * @returns {{minX:number,maxX:number,minY:number,maxY:number}}
+ */
+function getSlotBounds(slots) {
+  const xs = slots.map((slot) => slot.x);
+  const ys = slots.map((slot) => slot.y);
+
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys)
+  };
+}
+
+/**
+ * Indique si un slot est place en bord de silhouette.
+ * @param {{x:number,y:number,z:number}} slot
+ * @param {{minX:number,maxX:number,minY:number,maxY:number}} bounds
+ * @returns {boolean}
+ */
+function isEdgeSlot(slot, bounds) {
+  return slot.x === bounds.minX || slot.x === bounds.maxX || slot.y === bounds.minY || slot.y === bounds.maxY;
+}
+
+/**
+ * Fait evoluer progressivement une couche en creusant des vides internes a haut niveau.
+ * @param {{x:number,y:number,z:number}[]} slots
+ * @param {number} level
+ * @param {number} layerZ
+ * @returns {{x:number,y:number,z:number}[]}
+ */
+function evolveLayerSlots(slots, level, layerZ) {
+  if (level < 10 || slots.length < 10) {
+    return slots;
+  }
+
+  const bounds = getSlotBounds(slots);
+  const phase = level - 10;
+  const divisor = Math.max(3, 5 - Math.floor(phase / 7));
+
+  const evolved = slots.filter((slot) => {
+    if (isEdgeSlot(slot, bounds)) {
+      return true;
+    }
+
+    const carve = (slot.x * 3 + slot.y * 2 + layerZ * 5 + phase) % divisor === 0;
+    return !carve;
+  });
+
+  // Garde-fou: ne pas trop vider la couche pour conserver la jouabilite.
+  return evolved.length >= Math.ceil(slots.length * 0.72) ? evolved : slots;
+}
+
+/**
+ * Construit une couche supplementaire partielle (non couvrante) au-dessus de la couche support.
+ * @param {number} level
+ * @param {{x:number,y:number,z:number}[]} supportSlots
+ * @param {number} supportZ
+ * @returns {{x:number,y:number,z:number}[]}
+ */
+function buildProgressiveCapLayer(level, supportSlots, supportZ) {
+  if (level < 10 || supportSlots.length < 8) {
+    return [];
+  }
+
+  const phase = level - 10;
+  const bounds = getSlotBounds(supportSlots);
+  const interiorSlots = supportSlots.filter((slot) => !isEdgeSlot(slot, bounds));
+  const source = interiorSlots.length >= 6 ? interiorSlots : supportSlots;
+
+  const stride = 2 + (phase % 3);
+  const wave = phase % 5;
+
+  let cap = source.filter(
+    (slot) => (slot.x + slot.y + wave) % stride === 0 || (slot.x * 2 + slot.y + wave) % (stride + 1) === 1
+  );
+
+  const maxCoverage = Math.max(6, Math.floor(source.length * 0.42));
+  if (cap.length > maxCoverage) {
+    cap = shuffle(cap).slice(0, maxCoverage);
+  }
+
+  if (cap.length < 4) {
+    cap = source.filter((slot, index) => index % 2 === wave % 2).slice(0, Math.max(4, Math.floor(source.length * 0.35)));
+  }
+
+  return cap.map((slot) => ({ x: slot.x, y: slot.y, z: supportZ + 1 }));
+}
+
+/**
+ * Selectionne la meilleure couche support pour creer une surcouche partielle.
+ * @param {{x:number,y:number,z:number}[]} baseSlots
+ * @param {{x:number,y:number,z:number}[]} upperSlots
+ * @param {{x:number,y:number,z:number}[]} topSlots
+ * @returns {{supportSlots:{x:number,y:number,z:number}[], supportZ:number}}
+ */
+function pickSupportLayerForCap(baseSlots, upperSlots, topSlots) {
+  if (topSlots.length >= 8) {
+    return { supportSlots: topSlots, supportZ: 2 };
+  }
+
+  if (upperSlots.length >= 8) {
+    return { supportSlots: upperSlots, supportZ: 1 };
+  }
+
+  return { supportSlots: baseSlots, supportZ: 0 };
+}
+
+/**
  * Genere la liste des slots d'un niveau a partir du layout.
  * @param {number} level
  * @returns {{x:number,y:number,z:number}[]}
  */
 function createSlotsForLevel(level) {
   // Compose les couches base/upper/top pour produire un plateau 3D logique.
+  // A partir du niveau 10, on ajoute une evolution procedurale:
+  // - deformations progressives des formes
+  // - surcouche partielle supplementaire pour hausser la difficulte
   const shape = getBoardLayout(level);
-  const slots = [
-    ...shapeToSlots(shape.base, 0),
-    ...shapeToSlots(shape.upper || [], 1, 0, 1),
-    ...shapeToSlots(shape.top || [], 2, 0, 2)
-  ];
+  const phase = Math.max(0, level - 10);
+  const upperOffsetX = level >= 10 ? (phase % 3) - 1 : 0;
+  const upperOffsetY = 1 + (level >= 12 ? phase % 2 : 0);
+  const topOffsetX = level >= 10 ? ((phase + 1) % 5) - 2 : 0;
+  const topOffsetY = 2 + (level >= 10 ? (phase + 1) % 2 : 0);
+
+  let baseSlots = shapeToSlots(shape.base, 0);
+  let upperSlots = shapeToSlots(shape.upper || [], 1, upperOffsetX, upperOffsetY);
+  let topSlots = shapeToSlots(shape.top || [], 2, topOffsetX, topOffsetY);
+
+  baseSlots = evolveLayerSlots(baseSlots, level, 0);
+  upperSlots = evolveLayerSlots(upperSlots, level, 1);
+  topSlots = evolveLayerSlots(topSlots, level, 2);
+
+  const { supportSlots, supportZ } = pickSupportLayerForCap(baseSlots, upperSlots, topSlots);
+  const capSlots = buildProgressiveCapLayer(level, supportSlots, supportZ);
+
+  const slots = [...baseSlots, ...upperSlots, ...topSlots, ...capSlots];
 
   return slots;
 }
@@ -1170,15 +1297,16 @@ export default function MahjongBoard() {
                 <button
                   key={tile.id}
                   onClick={() => handleTileClick(tile)}
-                  className={`tile-raise aspect-[3/4] rounded-lg border font-title text-[clamp(0.62rem,2.5vw,1.125rem)] leading-none transition sm:rounded-xl sm:border-2 ${
+                  className={`mahjong-tile tile-raise aspect-[3/4] rounded-lg border font-title text-[clamp(0.62rem,2.5vw,1.125rem)] leading-none transition sm:rounded-xl sm:border-2 ${
                     tile.type === "quiz"
-                      ? "border-amber-300 bg-amber-100 text-amber-800"
+                      ? "mahjong-tile-quiz"
                       : isSelected
-                        ? "border-emerald-300 bg-emerald-700 text-white"
+                        ? "mahjong-tile-selected"
                         : free
-                          ? "border-amber-100 bg-white"
-                          : "border-stone-400 bg-stone-200 text-stone-500"
-                  } ${isHinted ? "ring-2 ring-cyan-300 sm:ring-4" : ""}`}
+                          ? "mahjong-tile-free"
+                          : "mahjong-tile-blocked"
+                  } ${isHinted ? "mahjong-tile-hinted" : ""}`}
+                  style={{ "--tile-depth": tile.z }}
                   title={free ? "Tuile libre" : "Tuile bloquee"}
                 >
                   {tile.value}
