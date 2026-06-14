@@ -2,7 +2,7 @@
 // Les profils modifient la densite des quiz, les recompenses et les penalites.
 const CASUAL = {
   quizCountByLevel(level) {
-    if (level <= 2) return 3;
+    if (level <= 2) return 2;
     if (level <= 5) return 4;
     return 5;
   },
@@ -32,7 +32,7 @@ const CASUAL = {
 
 const STANDARD = {
   quizCountByLevel(level) {
-    if (level <= 2) return 3;
+    if (level <= 2) return 2;
     if (level <= 5) return 4 + Math.floor((level - 1) / 3);
     return 7;
   },
@@ -73,7 +73,7 @@ const STANDARD = {
 
 const HARDCORE = {
   quizCountByLevel(level) {
-    if (level <= 2) return 4;
+    if (level <= 2) return 3;
     if (level <= 5) return 5;
     return 8;
   },

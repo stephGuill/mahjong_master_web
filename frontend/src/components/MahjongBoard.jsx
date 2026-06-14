@@ -398,6 +398,28 @@ function getLevelRewardBundle(nextLevel, tuning) {
 }
 
 /**
+ * Lit le niveau sauvegarde dans la session locale utilisateur.
+ * @returns {number}
+ */
+function getSavedProgressLevel() {
+  try {
+    const rawUser = localStorage.getItem("mmw_user");
+    if (!rawUser) return 1;
+
+    const parsed = JSON.parse(rawUser);
+    const progressLevel = Number(parsed?.progress?.current_level || 1);
+
+    if (!Number.isFinite(progressLevel) || progressLevel < 1) {
+      return 1;
+    }
+
+    return Math.floor(progressLevel);
+  } catch {
+    return 1;
+  }
+}
+
+/**
  * Composant principal du plateau Mahjong interactif.
  * @returns {JSX.Element}
  */
@@ -405,10 +427,11 @@ export default function MahjongBoard() {
   // Etats de partie: progression, score, aides, historique et UI contextuelle.
   const [profileId, setProfileId] = useState(() => localStorage.getItem("mmw_tuning_profile") || "standard");
   const activeTuning = useMemo(() => getTuningProfile(profileId), [profileId]);
-  const [level, setLevel] = useState(1);
+  const [level, setLevel] = useState(() => getSavedProgressLevel());
   const [tiles, setTiles] = useState(() => {
     const initialProfile = localStorage.getItem("mmw_tuning_profile") || "standard";
-    return createLevelTiles(1, getTuningProfile(initialProfile));
+    const initialLevel = getSavedProgressLevel();
+    return createLevelTiles(initialLevel, getTuningProfile(initialProfile));
   });
   const [selected, setSelected] = useState([]);
   const [score, setScore] = useState(0);
