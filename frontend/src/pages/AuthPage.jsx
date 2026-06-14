@@ -1,5 +1,6 @@
 // Page d'authentification unifiee: connexion + inscription.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api.js";
 
 /**
@@ -11,6 +12,46 @@ export default function AuthPage() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [status, setStatus] = useState("");
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [connectedUser, setConnectedUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("mmw_user") || "null");
+    } catch {
+      return null;
+    }
+  });
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    async function restoreSession() {
+      const token = localStorage.getItem("mmw_token");
+      if (!token) {
+        return;
+      }
+
+      if (connectedUser?.username) {
+        setStatus(`Session active: ${connectedUser.username}. Redirection vers ton profil...`);
+        navigate("/profile", { replace: true });
+        return;
+      }
+
+      try {
+        const data = await apiFetch("/auth/me");
+        if (data?.user) {
+          localStorage.setItem("mmw_user", JSON.stringify(data.user));
+          window.dispatchEvent(new Event("mmw-auth-changed"));
+          setConnectedUser(data.user);
+          setStatus(`Session active: ${data.user.username}. Redirection vers ton profil...`);
+          navigate("/profile", { replace: true });
+        }
+      } catch {
+        localStorage.removeItem("mmw_token");
+        localStorage.removeItem("mmw_user");
+      }
+    }
+
+    restoreSession();
+  }, [connectedUser, navigate]);
 
   /** @param {React.ChangeEvent<HTMLInputElement>} event */
   function onChange(event) {
@@ -40,13 +81,39 @@ export default function AuthPage() {
         // Persistance session cote navigateur pour les appels API suivants.
         localStorage.setItem("mmw_token", data.token);
         localStorage.setItem("mmw_user", JSON.stringify(data.user));
+        window.dispatchEvent(new Event("mmw-auth-changed"));
+        setConnectedUser(data.user);
         setStatus("Connecte avec succes.");
+        navigate("/profile");
       } else {
         setStatus(data.message || "Compte cree. Confirme ton email puis connecte-toi.");
         setMode("login");
       }
     } catch (error) {
       setStatus(error.message);
+    }
+  }
+
+  async function onResendVerification() {
+    const email = String(form.email || "").trim();
+    if (!email) {
+      setStatus("Saisis ton email puis clique sur 'Renvoyer l'email de verification'.");
+      return;
+    }
+
+    setIsResendingVerification(true);
+    setStatus("Envoi du nouvel email de verification...");
+
+    try {
+      const data = await apiFetch("/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({ email })
+      });
+      setStatus(data?.message || "Email de verification renvoye.");
+    } catch (error) {
+      setStatus(error.message);
+    } finally {
+      setIsResendingVerification(false);
     }
   }
 
@@ -108,7 +175,48 @@ export default function AuthPage() {
         <button className="btn-primary" type="submit">
           {mode === "login" ? "Se connecter" : "Creer un compte"}
         </button>
+        {mode === "login" && (
+          <button
+            className="btn-ghost"
+            type="button"
+            onClick={onResendVerification}
+            disabled={isResendingVerification}
+          >
+            {isResendingVerification
+              ? "Envoi en cours..."
+              : "Renvoyer l'email de verification"}
+          </button>
+        )}
       </form>
+
+      <div className="space-y-3">
+        <p className="status-text text-center text-sm">
+          Acces rapide
+        </p>
+        {connectedUser?.username && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              className="btn-primary"
+              type="button"
+              onClick={() => navigate("/profile")}
+            >
+              Profil de {connectedUser.username}
+            </button>
+            <button
+              className="btn-ghost"
+              type="button"
+              onClick={() => navigate("/play")}
+            >
+              Entrer dans le jeu
+            </button>
+          </div>
+        )}
+        {!connectedUser?.username && (
+          <p className="status-text text-center text-xs">
+            Connecte-toi avec ton compte Mahjong pour acceder au profil et au jeu.
+          </p>
+        )}
+      </div>
 
       {status && <p className="status-text text-sm">{status}</p>}
     </section>
