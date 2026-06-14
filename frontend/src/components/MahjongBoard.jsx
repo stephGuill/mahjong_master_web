@@ -427,6 +427,7 @@ export default function MahjongBoard() {
   const [levelPulse, setLevelPulse] = useState(false);
   const autoShuffleRef = useRef(false);
   const orphanResolvedRef = useRef(false);
+  const endgameRescueRef = useRef(false);
   const askedQuestionIdsRef = useRef(new Set());
   const levelStartRef = useRef(Date.now());
 
@@ -487,6 +488,7 @@ export default function MahjongBoard() {
     levelStartRef.current = Date.now();
     autoShuffleRef.current = false;
     orphanResolvedRef.current = false;
+    endgameRescueRef.current = false;
     askedQuestionIdsRef.current.clear();
     setLevelPulse(true);
 
@@ -531,6 +533,28 @@ export default function MahjongBoard() {
 
     return () => clearTimeout(timer);
   }, [isDeadlocked, quiz]);
+
+  useEffect(() => {
+    // Filet de securite final: si le plateau est encore bloque en fin de niveau,
+    // on retire les dernieres tuiles normales pour eviter tout blocage definitif.
+    if (!isDeadlocked || remainingNormal > 2 || endgameRescueRef.current) return;
+
+    const stuckNormals = tiles.filter((tile) => tile.type === "normal" && !tile.removed);
+    if (!stuckNormals.length) return;
+
+    endgameRescueRef.current = true;
+    const stuckIds = new Set(stuckNormals.map((tile) => tile.id));
+
+    setTiles((prev) =>
+      prev.map((tile) => (stuckIds.has(tile.id) ? { ...tile, removed: true } : tile))
+    );
+    setScore((prev) => {
+      const next = prev + stuckNormals.length * 60;
+      persistBest(next);
+      return next;
+    });
+    setMessage("Blocage de fin de niveau detecte: tuiles restantes retirees automatiquement.");
+  }, [isDeadlocked, remainingNormal, tiles]);
 
   useEffect(() => {
     async function submitLevelScore() {
@@ -873,6 +897,8 @@ export default function MahjongBoard() {
     setUndoTokens(Math.max(previous.undoTokens - 1, 0));
     setSelected([]);
     setHintedIds([]);
+    orphanResolvedRef.current = false;
+    endgameRescueRef.current = false;
     setHistory((prev) => prev.slice(0, -1));
     setMessage("Coup precedent restaure.");
   }
