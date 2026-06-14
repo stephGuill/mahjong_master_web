@@ -1,7 +1,8 @@
 // Shell applicatif: header, navigation desktop/mobile et mapping des routes React.
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useLocation } from "react-router-dom";
+import { apiFetch } from "./services/api.js";
 import HomePage from "./pages/HomePage.jsx";
 import PlayPage from "./pages/PlayPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
@@ -11,16 +12,103 @@ import InvitePage from "./pages/InvitePage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import FaqPage from "./pages/FaqPage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 
 // Navigation principale reutilisee par le header desktop et le panneau mobile.
-const links = [
+const publicLinks = [
   { to: "/", label: "Accueil" },
   { to: "/play", label: "Jouer" },
   { to: "/leaderboard", label: "Podium" },
-  { to: "/auth", label: "Connexion" },
   { to: "/faq", label: "FAQ" },
   { to: "/legal", label: "RGPD" }
 ];
+
+function readStoredRole() {
+  try {
+    const raw = localStorage.getItem("mmw_user");
+    if (!raw) {
+      return null;
+    }
+    const user = JSON.parse(raw);
+    return user?.role || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Garde de route frontend pour reserver l'acces admin aux comptes role=admin.
+ * @param {{ children: React.ReactNode }} props
+ * @returns {JSX.Element}
+ */
+function AdminRoute({ children }) {
+  const [guard, setGuard] = useState({ loading: true, allowed: false, redirectTo: "/auth" });
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function checkAccess() {
+      const token = localStorage.getItem("mmw_token");
+      if (!token) {
+        setGuard({ loading: false, allowed: false, redirectTo: "/auth" });
+        return;
+      }
+
+      const role = readStoredRole();
+      if (role === "admin") {
+        setGuard({ loading: false, allowed: true, redirectTo: "/admin" });
+        return;
+      }
+
+      try {
+        const data = await apiFetch("/auth/me");
+        if (isCancelled) {
+          return;
+        }
+
+        if (data?.user) {
+          localStorage.setItem("mmw_user", JSON.stringify(data.user));
+          window.dispatchEvent(new Event("mmw-auth-changed"));
+
+          if (data.user.role === "admin") {
+            setGuard({ loading: false, allowed: true, redirectTo: "/admin" });
+            return;
+          }
+        }
+
+        setGuard({ loading: false, allowed: false, redirectTo: "/profile" });
+      } catch {
+        if (isCancelled) {
+          return;
+        }
+        localStorage.removeItem("mmw_token");
+        localStorage.removeItem("mmw_user");
+        window.dispatchEvent(new Event("mmw-auth-changed"));
+        setGuard({ loading: false, allowed: false, redirectTo: "/auth" });
+      }
+    }
+
+    checkAccess();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  if (guard.loading) {
+    return (
+      <section className="card mx-auto max-w-lg">
+        <p className="status-text">Verification des droits admin...</p>
+      </section>
+    );
+  }
+
+  if (!guard.allowed) {
+    return <Navigate to={guard.redirectTo} replace />;
+  }
+
+  return <>{children}</>;
+}
 
 /**
  * Shell principal de l'application (navigation + routes).
@@ -29,12 +117,37 @@ const links = [
 export default function App() {
   // Etat d'ouverture du menu lateral mobile.
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(localStorage.getItem("mmw_token")));
+  const [userRole, setUserRole] = useState(readStoredRole());
   const location = useLocation();
+
+  const links = [
+    ...publicLinks,
+    ...(isAuthenticated && userRole === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
+    isAuthenticated
+      ? { to: "/profile", label: "Mon Profil" }
+      : { to: "/auth", label: "Connexion" }
+  ];
 
   // A chaque navigation, on referme le panneau mobile pour garder l'interface propre.
   useEffect(() => {
     setIsMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    function syncAuthFromStorage() {
+      setIsAuthenticated(Boolean(localStorage.getItem("mmw_token")));
+      setUserRole(readStoredRole());
+    }
+
+    window.addEventListener("storage", syncAuthFromStorage);
+    window.addEventListener("mmw-auth-changed", syncAuthFromStorage);
+
+    return () => {
+      window.removeEventListener("storage", syncAuthFromStorage);
+      window.removeEventListener("mmw-auth-changed", syncAuthFromStorage);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-scene text-ink">
@@ -120,6 +233,14 @@ export default function App() {
           <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
           <Route path="/invite" element={<InvitePage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route
+            path="/admin"
+            element={(
+              <AdminRoute>
+                <AdminPage />
+              </AdminRoute>
+            )}
+          />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/legal" element={<LegalPage />} />
         </Routes>

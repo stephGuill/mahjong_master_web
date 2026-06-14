@@ -304,17 +304,47 @@ function pickQuestion(level) {
 }
 
 function pickQuestionWithoutRepeat(level, usedIds) {
+  // Banque de questions adaptee au niveau: <= niveau courant.
   const pool = quizQuestions.filter((q) => q.level <= level);
   const source = pool.length ? pool : quizQuestions;
 
+  // Etape 1: essayer d'eviter les questions recemment jouees.
   const freshPool = source.filter((q) => !usedIds.has(q.id));
-  const finalPool = freshPool.length ? freshPool : source;
-
-  if (!freshPool.length) {
-    usedIds.clear();
+  if (freshPool.length > 0) {
+    const selected = freshPool[Math.floor(Math.random() * freshPool.length)];
+    usedIds.add(selected.id);
+    
+    // Maintenir un historique limité: garder seulement les 8 plus recentes.
+    if (usedIds.size > 8) {
+      // Convertir en array, supprimer la plus ancienne, reconstruire le Set.
+      const ids = Array.from(usedIds);
+      ids.shift();
+      usedIds.clear();
+      ids.forEach((id) => usedIds.add(id));
+    }
+    
+    return selected;
   }
 
-  return finalPool[Math.floor(Math.random() * finalPool.length)];
+  // Etape 2: si toutes les questions ont été jouées récemment, retirer la plus vieille.
+  const oldestId = usedIds.values().next().value;
+  if (oldestId !== undefined) {
+    usedIds.delete(oldestId);
+  }
+
+  // Retenter la selection avec la plus vieille question maintenant oubliée.
+  const retryPool = source.filter((q) => !usedIds.has(q.id));
+  const selected = retryPool[Math.floor(Math.random() * retryPool.length)] || source[0];
+  usedIds.add(selected.id);
+  
+  if (usedIds.size > 8) {
+    const ids = Array.from(usedIds);
+    ids.shift();
+    usedIds.clear();
+    ids.forEach((id) => usedIds.add(id));
+  }
+
+  return selected;
 }
 
 /**
@@ -324,6 +354,22 @@ function pickQuestionWithoutRepeat(level, usedIds) {
  */
 function cloneTiles(allTiles) {
   return allTiles.map((tile) => ({ ...tile }));
+}
+
+/**
+ * Supprime automatiquement la tuile normale restante si elle est seule.
+ * @param {Array<any>} allTiles
+ * @returns {Array<any>}
+ */
+function removeFinalNormalOrphan(allTiles) {
+  const remainingNormals = allTiles.filter((tile) => tile.type === "normal" && !tile.removed);
+
+  if (remainingNormals.length !== 1) {
+    return allTiles;
+  }
+
+  const orphanId = remainingNormals[0].id;
+  return allTiles.map((tile) => (tile.id === orphanId ? { ...tile, removed: true } : tile));
 }
 
 /**
@@ -352,6 +398,28 @@ function getLevelRewardBundle(nextLevel, tuning) {
 }
 
 /**
+ * Lit le niveau sauvegarde dans la session locale utilisateur.
+ * @returns {number}
+ */
+function getSavedProgressLevel() {
+  try {
+    const rawUser = localStorage.getItem("mmw_user");
+    if (!rawUser) return 1;
+
+    const parsed = JSON.parse(rawUser);
+    const progressLevel = Number(parsed?.progress?.current_level || 1);
+
+    if (!Number.isFinite(progressLevel) || progressLevel < 1) {
+      return 1;
+    }
+
+    return Math.floor(progressLevel);
+  } catch {
+    return 1;
+  }
+}
+
+/**
  * Composant principal du plateau Mahjong interactif.
  * @returns {JSX.Element}
  */
@@ -359,10 +427,11 @@ export default function MahjongBoard() {
   // Etats de partie: progression, score, aides, historique et UI contextuelle.
   const [profileId, setProfileId] = useState(() => localStorage.getItem("mmw_tuning_profile") || "standard");
   const activeTuning = useMemo(() => getTuningProfile(profileId), [profileId]);
-  const [level, setLevel] = useState(1);
+  const [level, setLevel] = useState(() => getSavedProgressLevel());
   const [tiles, setTiles] = useState(() => {
     const initialProfile = localStorage.getItem("mmw_tuning_profile") || "standard";
-    return createLevelTiles(1, getTuningProfile(initialProfile));
+    const initialLevel = getSavedProgressLevel();
+    return createLevelTiles(initialLevel, getTuningProfile(initialProfile));
   });
   const [selected, setSelected] = useState([]);
   const [score, setScore] = useState(0);
@@ -376,10 +445,12 @@ export default function MahjongBoard() {
   const [message, setMessage] = useState("Trouve les paires pour vider la map.");
   const [quiz, setQuiz] = useState(null);
   const [syncMessage, setSyncMessage] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
   const [lastSubmittedLevel, setLastSubmittedLevel] = useState(0);
   const [levelPulse, setLevelPulse] = useState(false);
   const autoShuffleRef = useRef(false);
   const orphanResolvedRef = useRef(false);
+  const endgameRescueRef = useRef(false);
   const askedQuestionIdsRef = useRef(new Set());
   const levelStartRef = useRef(Date.now());
 
@@ -440,6 +511,7 @@ export default function MahjongBoard() {
     levelStartRef.current = Date.now();
     autoShuffleRef.current = false;
     orphanResolvedRef.current = false;
+    endgameRescueRef.current = false;
     askedQuestionIdsRef.current.clear();
     setLevelPulse(true);
 
@@ -449,7 +521,8 @@ export default function MahjongBoard() {
 
   useEffect(() => {
     // Filet de securite: si une seule tuile normale reste, on la retire pour eviter un soft-lock.
-    if (remainingNormal !== 1 || orphanResolvedRef.current || quiz) return;
+    // Important: ignorer le statut quiz ici, car on doit toujours pouvoir nettoyer une orpheline finale.
+    if (remainingNormal !== 1 || orphanResolvedRef.current) return;
 
     const orphan = tiles.find((tile) => tile.type === "normal" && !tile.removed);
     if (!orphan) return;
@@ -462,11 +535,12 @@ export default function MahjongBoard() {
       return next;
     });
     setMessage("Tuile orpheline retiree automatiquement: niveau valide.");
-  }, [quiz, remainingNormal, tiles]);
+  }, [remainingNormal, tiles]);
 
   useEffect(() => {
     // Auto-melange de securite pour eviter un soft-lock sur plateau bloque.
-    if (!isDeadlocked || quiz) {
+    // Important: ne pas bloquer si un quiz est actif (il se fermera et revelera l'etat reel).
+    if (!isDeadlocked) {
       autoShuffleRef.current = false;
       return;
     }
@@ -474,41 +548,40 @@ export default function MahjongBoard() {
     if (autoShuffleRef.current) return;
     autoShuffleRef.current = true;
 
-    reshuffleBoard(true);
+    // Attendre 500ms pour laisser fermer le quiz s'il est en cours.
+    const timer = setTimeout(() => {
+      // Verifier a nouveau que le plateau est toujours bloque (au cas ou le quiz s'est ferme).
+      reshuffleBoard(true);
+    }, quiz ? 500 : 0);
+
+    return () => clearTimeout(timer);
   }, [isDeadlocked, quiz]);
 
   useEffect(() => {
+    // Filet de securite final: si le plateau est encore bloque en fin de niveau,
+    // on retire les dernieres tuiles normales pour eviter tout blocage definitif.
+    if (!isDeadlocked || remainingNormal > 2 || endgameRescueRef.current) return;
+
+    const stuckNormals = tiles.filter((tile) => tile.type === "normal" && !tile.removed);
+    if (!stuckNormals.length) return;
+
+    endgameRescueRef.current = true;
+    const stuckIds = new Set(stuckNormals.map((tile) => tile.id));
+
+    setTiles((prev) =>
+      prev.map((tile) => (stuckIds.has(tile.id) ? { ...tile, removed: true } : tile))
+    );
+    setScore((prev) => {
+      const next = prev + stuckNormals.length * 60;
+      persistBest(next);
+      return next;
+    });
+    setMessage("Blocage de fin de niveau detecte: tuiles restantes retirees automatiquement.");
+  }, [isDeadlocked, remainingNormal, tiles]);
+
+  useEffect(() => {
     async function submitLevelScore() {
-      const token = localStorage.getItem("mmw_token");
-      if (!token) return;
-
-      try {
-        const elapsedSeconds = Math.max(
-          1,
-          Math.floor((Date.now() - levelStartRef.current) / 1000)
-        );
-
-        // Sync backend uniquement si utilisateur authentifie.
-        await apiFetch("/games", {
-          method: "POST",
-          body: JSON.stringify({
-            mode: "online",
-            levelReached: level,
-            score,
-            durationSeconds: elapsedSeconds,
-            rewardInventory: {
-              joker: jokerPairs,
-              shuffle: shuffleTokens,
-              intuition: intuitionTokens,
-              undo: undoTokens
-            }
-          })
-        });
-
-        setSyncMessage("Score synchronise avec le classement en ligne.");
-      } catch {
-        setSyncMessage("Synchronisation du score indisponible pour ce niveau.");
-      }
+      await syncProgress({ reason: "level-complete" });
     }
 
     if (remainingNormal === 0 && lastSubmittedLevel !== level) {
@@ -526,8 +599,65 @@ export default function MahjongBoard() {
     undoTokens
   ]);
 
-  function goToNextLevel() {
+  async function syncProgress({ reason = "manual" } = {}) {
+    const token = localStorage.getItem("mmw_token");
+    if (!token) {
+      setSyncMessage("Connecte-toi pour sauvegarder score et profil.");
+      return false;
+    }
+
+    setIsSyncing(true);
+
+    try {
+      const elapsedSeconds = Math.max(
+        1,
+        Math.floor((Date.now() - levelStartRef.current) / 1000)
+      );
+
+      await apiFetch("/games", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "online",
+          levelReached: level,
+          score,
+          durationSeconds: elapsedSeconds,
+          rewardInventory: {
+            joker: jokerPairs,
+            shuffle: shuffleTokens,
+            intuition: intuitionTokens,
+            undo: undoTokens
+          }
+        })
+      });
+
+      // Rehydrate le profil local pour afficher la progression a jour partout.
+      const me = await apiFetch("/auth/me");
+      if (me?.user) {
+        localStorage.setItem("mmw_user", JSON.stringify(me.user));
+        window.dispatchEvent(new Event("mmw-auth-changed"));
+      }
+
+      setSyncMessage(
+        reason === "manual"
+          ? "Progression sauvegardee avec succes."
+          : "Score synchronise avec le classement en ligne."
+      );
+      return true;
+    } catch {
+      setSyncMessage("Synchronisation du score indisponible pour ce niveau.");
+      return false;
+    } finally {
+      setIsSyncing(false);
+    }
+  }
+
+  async function goToNextLevel() {
     // Transition de niveau + recompenses de ressources gameplay.
+    if (lastSubmittedLevel !== level) {
+      setLastSubmittedLevel(level);
+      await syncProgress({ reason: "level-complete" });
+    }
+
     const nextLevel = level + 1;
     const reward = getLevelRewardBundle(nextLevel, activeTuning);
 
@@ -576,8 +706,10 @@ export default function MahjongBoard() {
       setScore(nextScore);
       persistBest(nextScore);
       setTiles((prev) =>
-        prev.map((tile) =>
-          tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+        removeFinalNormalOrphan(
+          prev.map((tile) =>
+            tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+          )
         )
       );
       setMessage("Bonne paire !");
@@ -604,7 +736,11 @@ export default function MahjongBoard() {
       const nextQuestion = pickQuestionWithoutRepeat(level, askedQuestionIdsRef.current);
       askedQuestionIdsRef.current.add(nextQuestion.id);
       setQuiz(nextQuestion);
-      setTiles((prev) => prev.map((item) => (item.id === tile.id ? { ...item, removed: true } : item)));
+      setTiles((prev) =>
+        removeFinalNormalOrphan(
+          prev.map((item) => (item.id === tile.id ? { ...item, removed: true } : item))
+        )
+      );
       setMessage("Tuile quiz activee: reponds bien pour gagner un joker double paire.");
       return;
     }
@@ -676,8 +812,10 @@ export default function MahjongBoard() {
     persistBest(nextScore);
     setJokerPairs((prev) => prev - 1);
     setTiles((prev) =>
-      prev.map((tile) =>
-        tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+      removeFinalNormalOrphan(
+        prev.map((tile) =>
+          tile.id === a.id || tile.id === b.id ? { ...tile, removed: true } : tile
+        )
       )
     );
     setMessage("Joker utilise: double paire retiree.");
@@ -782,6 +920,8 @@ export default function MahjongBoard() {
     setUndoTokens(Math.max(previous.undoTokens - 1, 0));
     setSelected([]);
     setHintedIds([]);
+    orphanResolvedRef.current = false;
+    endgameRescueRef.current = false;
     setHistory((prev) => prev.slice(0, -1));
     setMessage("Coup precedent restaure.");
   }
@@ -823,6 +963,13 @@ export default function MahjongBoard() {
         </p>
         <p>Score actuel: {score}</p>
         {syncMessage && <p className="status-text text-sm">{syncMessage}</p>}
+        <button
+          className="btn-ghost inline-flex"
+          onClick={() => syncProgress({ reason: "manual" })}
+          disabled={isSyncing}
+        >
+          {isSyncing ? "Sauvegarde..." : "Sauvegarder progression"}
+        </button>
         <button className="btn-primary inline-flex level-up-btn" onClick={goToNextLevel}>
           Passer au niveau suivant
         </button>
@@ -898,6 +1045,15 @@ export default function MahjongBoard() {
 
       <p className="status-text px-1 text-sm">{message}</p>
       {syncMessage && <p className="status-text px-1 text-sm">{syncMessage}</p>}
+      <div className="px-1">
+        <button
+          className="btn-ghost"
+          onClick={() => syncProgress({ reason: "manual" })}
+          disabled={isSyncing}
+        >
+          {isSyncing ? "Sauvegarde..." : "Sauvegarder progression"}
+        </button>
+      </div>
       {isDeadlocked && (
         <p className="status-text px-1 text-sm">
           Plateau bloque: auto-melange declenche, sinon utilisez Reprendre pour continuer.

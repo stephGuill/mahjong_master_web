@@ -93,6 +93,16 @@ export async function findUserByEmail(email) {
 }
 
 /**
+ * Recherche un utilisateur par username.
+ * @param {string} username
+ * @returns {Promise<any|null>}
+ */
+export async function findUserByUsername(username) {
+  const result = await query("SELECT * FROM users WHERE username = $1", [username]);
+  return result.rows[0] || null;
+}
+
+/**
  * Recherche un utilisateur par id avec son etat de progression/cadeaux.
  * @param {number} userId
  * @returns {Promise<any|null>}
