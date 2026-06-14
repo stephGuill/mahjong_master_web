@@ -420,25 +420,91 @@ function getSavedProgressLevel() {
 }
 
 /**
+ * Lit l'identifiant utilisateur courant depuis la session locale.
+ * @returns {number|null}
+ */
+function getCurrentUserId() {
+  try {
+    const rawUser = localStorage.getItem("mmw_user");
+    if (!rawUser) return null;
+
+    const parsed = JSON.parse(rawUser);
+    const userId = Number(parsed?.id);
+    return Number.isFinite(userId) ? userId : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Restaure un etat de partie en cours depuis localStorage (par utilisateur).
+ * @returns {{ level:number, score:number, jokerPairs:number, shuffleTokens:number, intuitionTokens:number, undoTokens:number }|null}
+ */
+function getSavedPlayState() {
+  try {
+    const rawState = localStorage.getItem("mmw_play_state");
+    if (!rawState) return null;
+
+    const saved = JSON.parse(rawState);
+    const userId = getCurrentUserId();
+    if (!userId || Number(saved?.userId) !== userId) {
+      return null;
+    }
+
+    return {
+      level: Math.max(1, Number(saved.level) || 1),
+      score: Math.max(0, Number(saved.score) || 0),
+      jokerPairs: Math.max(0, Number(saved.jokerPairs) || 0),
+      shuffleTokens: Math.max(0, Number(saved.shuffleTokens) || 0),
+      intuitionTokens: Math.max(0, Number(saved.intuitionTokens) || 0),
+      undoTokens: Math.max(0, Number(saved.undoTokens) || 0)
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Construit l'etat de demarrage du plateau (resume local + fallback progression).
+ * @returns {{ level:number, score:number, jokerPairs:number, shuffleTokens:number, intuitionTokens:number, undoTokens:number }}
+ */
+function getInitialPlayState() {
+  const savedPlayState = getSavedPlayState();
+  if (savedPlayState) {
+    return savedPlayState;
+  }
+
+  return {
+    level: getSavedProgressLevel(),
+    score: 0,
+    jokerPairs: 1,
+    shuffleTokens: 2,
+    intuitionTokens: 1,
+    undoTokens: 1
+  };
+}
+
+/**
  * Composant principal du plateau Mahjong interactif.
  * @returns {JSX.Element}
  */
 export default function MahjongBoard() {
   // Etats de partie: progression, score, aides, historique et UI contextuelle.
+  const initialPlayState = getInitialPlayState();
   const [profileId, setProfileId] = useState(() => localStorage.getItem("mmw_tuning_profile") || "standard");
   const activeTuning = useMemo(() => getTuningProfile(profileId), [profileId]);
-  const [level, setLevel] = useState(() => getSavedProgressLevel());
+  const [level, setLevel] = useState(() => initialPlayState.level);
   const [tiles, setTiles] = useState(() => {
     const initialProfile = localStorage.getItem("mmw_tuning_profile") || "standard";
-    const initialLevel = getSavedProgressLevel();
+    const initialLevel = initialPlayState.level;
     return createLevelTiles(initialLevel, getTuningProfile(initialProfile));
   });
   const [selected, setSelected] = useState([]);
-  const [score, setScore] = useState(0);
-  const [jokerPairs, setJokerPairs] = useState(1);
-  const [shuffleTokens, setShuffleTokens] = useState(2);
-  const [intuitionTokens, setIntuitionTokens] = useState(1);
-  const [undoTokens, setUndoTokens] = useState(1);
+  const [score, setScore] = useState(() => initialPlayState.score);
+  const [jokerPairs, setJokerPairs] = useState(() => initialPlayState.jokerPairs);
+  const [shuffleTokens, setShuffleTokens] = useState(() => initialPlayState.shuffleTokens);
+  const [intuitionTokens, setIntuitionTokens] = useState(() => initialPlayState.intuitionTokens);
+  const [undoTokens, setUndoTokens] = useState(() => initialPlayState.undoTokens);
   const [history, setHistory] = useState([]);
   const [hintedIds, setHintedIds] = useState([]);
   const [quizRewardIndex, setQuizRewardIndex] = useState(0);
@@ -497,6 +563,25 @@ export default function MahjongBoard() {
   useEffect(() => {
     localStorage.setItem("mmw_tuning_profile", profileId);
   }, [profileId]);
+
+  useEffect(() => {
+    const userId = getCurrentUserId();
+    if (!userId) return;
+
+    localStorage.setItem(
+      "mmw_play_state",
+      JSON.stringify({
+        userId,
+        level,
+        score,
+        jokerPairs,
+        shuffleTokens,
+        intuitionTokens,
+        undoTokens,
+        updatedAt: Date.now()
+      })
+    );
+  }, [level, score, jokerPairs, shuffleTokens, intuitionTokens, undoTokens]);
 
   useEffect(() => {
     // Effet visuel temporaire des tuiles suggerees par l'intuition.
