@@ -230,6 +230,63 @@ export async function login(req, res, next) {
   }
 }
 
+export async function resendVerification(req, res, next) {
+  try {
+    const rawEmail = String(req.body?.email || "").trim().toLowerCase();
+    if (!rawEmail) {
+      return res.status(400).json({ message: "Email requis" });
+    }
+
+    const user = await findUserByEmail(rawEmail);
+    if (!user) {
+      // Reponse volontairement neutre pour eviter l'enumeration d'emails.
+      return res.status(200).json({
+        message: "Si un compte existe pour cet email, un nouveau lien de verification a ete envoye."
+      });
+    }
+
+    if (user.email_verified_at) {
+      return res.status(200).json({
+        message: "Cet email est deja verifie. Tu peux te connecter maintenant."
+      });
+    }
+
+    const { token, jti } = buildVerificationToken(user);
+    const tokenHash = crypto.createHash("sha256").update(jti).digest("hex");
+    const decoded = jwt.decode(token);
+    const expiresAt = new Date((decoded.exp || 0) * 1000);
+
+    await createEmailVerificationToken({ userId: user.id, tokenHash, expiresAt });
+
+    const appUrl = process.env.APP_URL || "http://localhost:5173";
+    const verifyUrl = `${appUrl}/auth/verify-email?token=${encodeURIComponent(token)}`;
+
+    await sendVerificationEmail({
+      to: user.email,
+      username: user.username,
+      verifyUrl
+    });
+
+    return res.status(200).json({
+      message: "Email de verification renvoye. Verifie ta boite de reception."
+    });
+  } catch (error) {
+    if (error?.code === "EAUTH") {
+      return res.status(502).json({
+        message: "Echec SMTP: identifiants Gmail invalides. Utilise un mot de passe d'application Gmail (16 caracteres) puis redemarre l'API."
+      });
+    }
+
+    if (error?.code === "ETIMEDOUT" || error?.code === "ESOCKET" || error?.code === "ECONNECTION") {
+      return res.status(502).json({
+        message: "Echec SMTP: serveur mail injoignable. Verifie SMTP_HOST/SMTP_PORT/SMTP_SECURE."
+      });
+    }
+
+    return next(error);
+  }
+}
+
 // Endpoint GET /api/auth/me: retourne le profil complet de l'utilisateur connecte.
 // Utile au rechargement de page pour restaurer l'etat depuis le backend.
 export async function me(req, res, next) {

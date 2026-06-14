@@ -12,6 +12,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [status, setStatus] = useState("");
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
   const [connectedUser, setConnectedUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("mmw_user") || "null");
@@ -93,6 +94,29 @@ export default function AuthPage() {
     }
   }
 
+  async function onResendVerification() {
+    const email = String(form.email || "").trim();
+    if (!email) {
+      setStatus("Saisis ton email puis clique sur 'Renvoyer l'email de verification'.");
+      return;
+    }
+
+    setIsResendingVerification(true);
+    setStatus("Envoi du nouvel email de verification...");
+
+    try {
+      const data = await apiFetch("/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({ email })
+      });
+      setStatus(data?.message || "Email de verification renvoye.");
+    } catch (error) {
+      setStatus(error.message);
+    } finally {
+      setIsResendingVerification(false);
+    }
+  }
+
   return (
     <section className="card mx-auto max-w-lg space-y-4">
       <h1 className="section-title">Portail joueur</h1>
@@ -151,6 +175,18 @@ export default function AuthPage() {
         <button className="btn-primary" type="submit">
           {mode === "login" ? "Se connecter" : "Creer un compte"}
         </button>
+        {mode === "login" && (
+          <button
+            className="btn-ghost"
+            type="button"
+            onClick={onResendVerification}
+            disabled={isResendingVerification}
+          >
+            {isResendingVerification
+              ? "Envoi en cours..."
+              : "Renvoyer l'email de verification"}
+          </button>
+        )}
       </form>
 
       <div className="space-y-3">
