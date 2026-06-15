@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { apiFetch } from "../services/api.js";
+import CountryFlag from "../components/CountryFlag.jsx";
+import { findCountryByCode } from "../data/worldCupCountries.js";
 
 /**
  * Page profil utilisateur local (session navigateur).
@@ -21,6 +23,8 @@ export default function ProfilePage() {
   const [invitePreviewLinks, setInvitePreviewLinks] = useState([]);
   const [profileStatus, setProfileStatus] = useState("");
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [avatarDataUrl, setAvatarDataUrl] = useState(() => localStorage.getItem("mmw_profile_avatar_data_url") || "");
+  const selectedCountry = findCountryByCode(worldCupCountryCode);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -79,6 +83,64 @@ export default function ProfilePage() {
     window.location.reload();
   }
 
+  function updateStoredUserAvatar(nextAvatar) {
+    try {
+      const raw = localStorage.getItem("mmw_user");
+      if (!raw) {
+        return;
+      }
+
+      const parsed = JSON.parse(raw);
+      const nextUser = { ...parsed, avatarDataUrl: nextAvatar || null };
+      localStorage.setItem("mmw_user", JSON.stringify(nextUser));
+      setUser(nextUser);
+    } catch {
+      // Ignore corruption silently, avatar remains local-only.
+    }
+  }
+
+  function removeAvatar() {
+    localStorage.removeItem("mmw_profile_avatar_data_url");
+    setAvatarDataUrl("");
+    updateStoredUserAvatar(null);
+  }
+
+  function handleAvatarUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setProfileStatus("Selectionne une image valide (jpg, png, webp...).");
+      return;
+    }
+
+    if (file.size > 3 * 1024 * 1024) {
+      setProfileStatus("Image trop lourde (max 3 Mo). Choisis un fichier plus leger.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      if (!result) {
+        setProfileStatus("Impossible de charger l'image selectionnee.");
+        return;
+      }
+
+      localStorage.setItem("mmw_profile_avatar_data_url", result);
+      setAvatarDataUrl(result);
+      updateStoredUserAvatar(result);
+      setProfileStatus("Avatar mis a jour.");
+    };
+    reader.onerror = () => {
+      setProfileStatus("Lecture de l'image impossible.");
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  }
+
   async function sendInvites(event) {
     event.preventDefault();
     setInviteStatus("Envoi des invitations...");
@@ -128,6 +190,39 @@ export default function ProfilePage() {
       {token && !sessionChecked && <p className="status-text text-sm">Verification de la session...</p>}
       {token && sessionChecked && user && (
         <>
+          <div className="rounded-2xl border border-amber-800/20 bg-white/70 p-3">
+            <p className="font-semibold text-amber-950">Identite joueur</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <div className="h-20 w-20 overflow-hidden rounded-full border-2 border-amber-700/30 bg-amber-100/60">
+                {avatarDataUrl ? (
+                  <img src={avatarDataUrl} alt="Avatar joueur" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-amber-900">
+                    {String(user.username || "?").charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <div className="grid gap-2">
+                <label className="btn-ghost w-fit cursor-pointer">
+                  Choisir un avatar
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                </label>
+                <button type="button" className="btn-ghost w-fit" onClick={removeAvatar} disabled={!avatarDataUrl}>
+                  Retirer l'avatar
+                </button>
+              </div>
+              {selectedCountry && (
+                <div className="ml-auto rounded-2xl border border-amber-800/20 bg-amber-50/80 px-3 py-2 text-sm text-amber-950">
+                  <p className="font-semibold">Pays selectionne</p>
+                  <p className="mt-1 inline-flex items-center gap-2">
+                    <CountryFlag country={selectedCountry} size={20} />
+                    {selectedCountry.name} ({selectedCountry.code})
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
           <p>Pseudo: <strong>{user.username}</strong></p>
           <p>Email: <strong>{user.email}</strong></p>
           <p>Meilleur score: <strong>{user.best_score ?? 0}</strong></p>

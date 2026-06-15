@@ -452,45 +452,91 @@ function pickQuestion(level) {
   return source[Math.floor(Math.random() * source.length)];
 }
 
-function pickQuestionWithoutRepeat(level, usedIds) {
-  // Banque de questions adaptee au niveau: <= niveau courant.
-  const pool = quizQuestions.filter((q) => q.level <= level);
-  const source = pool.length ? pool : quizQuestions;
+function getQuestionTheme(questionEntry) {
+  const text = `${questionEntry.question} ${questionEntry.explanation}`.toLowerCase();
 
-  // Etape 1: essayer d'eviter les questions recemment jouees.
+  if (/react|hook|component|rerender|context|usememo|useref|usestate|useeffect/.test(text)) return "react";
+  if (/sql|postgres|table|index|join|transaction|query|database|base de donnees/.test(text)) return "sql";
+  if (/http|api|rest|endpoint|jwt|token|cors|header|status|requete/.test(text)) return "api";
+  if (/html|css|balise|selecteur|dom|accessibilite|frontend/.test(text)) return "web";
+  if (/git|branch|commit|merge|pull|push|repository|depot/.test(text)) return "git";
+  if (/securite|xss|injection|mfa|privilege|authent|secret|zero trust/.test(text)) return "security";
+  if (/docker|ci|cd|deploiement|canary|blue-green|autoscaling|infra|orchestrateur/.test(text)) return "devops";
+  if (/latence|p95|cache|performance|bundle|lazy|slo|sli|error budget/.test(text)) return "performance";
+  if (/test|e2e|unitaire|integration|post-mortem|incident|observabilite|trace|logs/.test(text)) return "quality";
+
+  return "general";
+}
+
+function getThemeTargetsForLevel(level) {
+  if (level <= 2) return ["web", "react", "git", "general"];
+  if (level <= 4) return ["api", "sql", "react", "web"];
+  if (level <= 6) return ["sql", "api", "security", "quality"];
+  if (level <= 8) return ["devops", "performance", "quality", "security"];
+  return ["security", "performance", "devops", "quality"];
+}
+
+function buildQuestionPoolForLevel(level) {
+  if (level <= 2) {
+    return quizQuestions.filter((q) => q.level >= 1 && q.level <= 3);
+  }
+
+  if (level <= 4) {
+    return quizQuestions.filter((q) => q.level >= 2 && q.level <= 5);
+  }
+
+  if (level <= 6) {
+    return quizQuestions.filter((q) => q.level >= 4 && q.level <= 7);
+  }
+
+  if (level <= 8) {
+    return quizQuestions.filter((q) => q.level >= 6 && q.level <= 9);
+  }
+
+  return quizQuestions.filter((q) => q.level >= 8 && q.level <= 10);
+}
+
+function pushLimitedSet(setRef, value, maxSize) {
+  setRef.add(value);
+  if (setRef.size <= maxSize) {
+    return;
+  }
+
+  const items = Array.from(setRef);
+  items.shift();
+  setRef.clear();
+  items.forEach((item) => setRef.add(item));
+}
+
+function pickQuestionWithoutRepeat(level, usedIds, usedThemes) {
+  const scopedPool = buildQuestionPoolForLevel(level);
+  const source = scopedPool.length ? scopedPool : quizQuestions;
   const freshPool = source.filter((q) => !usedIds.has(q.id));
-  if (freshPool.length > 0) {
-    const selected = freshPool[Math.floor(Math.random() * freshPool.length)];
-    usedIds.add(selected.id);
-    
-    // Maintenir un historique limité: garder seulement les 8 plus recentes.
-    if (usedIds.size > 8) {
-      // Convertir en array, supprimer la plus ancienne, reconstruire le Set.
-      const ids = Array.from(usedIds);
-      ids.shift();
-      usedIds.clear();
-      ids.forEach((id) => usedIds.add(id));
-    }
-    
-    return selected;
-  }
+  const targets = getThemeTargetsForLevel(level);
+  const lastThemes = usedThemes.slice(-2);
 
-  // Etape 2: si toutes les questions ont été jouées récemment, retirer la plus vieille.
-  const oldestId = usedIds.values().next().value;
-  if (oldestId !== undefined) {
-    usedIds.delete(oldestId);
-  }
+  const thematicFresh = freshPool.filter((entry) => targets.includes(getQuestionTheme(entry)));
+  const thematicNoRepeat = thematicFresh.filter((entry) => !lastThemes.includes(getQuestionTheme(entry)));
+  const genericNoRepeat = freshPool.filter((entry) => !lastThemes.includes(getQuestionTheme(entry)));
 
-  // Retenter la selection avec la plus vieille question maintenant oubliée.
-  const retryPool = source.filter((q) => !usedIds.has(q.id));
-  const selected = retryPool[Math.floor(Math.random() * retryPool.length)] || source[0];
-  usedIds.add(selected.id);
-  
-  if (usedIds.size > 8) {
-    const ids = Array.from(usedIds);
-    ids.shift();
-    usedIds.clear();
-    ids.forEach((id) => usedIds.add(id));
+  const candidatePool =
+    thematicNoRepeat.length
+      ? thematicNoRepeat
+      : thematicFresh.length
+        ? thematicFresh
+        : genericNoRepeat.length
+          ? genericNoRepeat
+          : freshPool.length
+            ? freshPool
+            : source;
+
+  const selected = candidatePool[Math.floor(Math.random() * candidatePool.length)] || source[0];
+  const theme = getQuestionTheme(selected);
+
+  pushLimitedSet(usedIds, selected.id, 12);
+  usedThemes.push(theme);
+  if (usedThemes.length > 6) {
+    usedThemes.shift();
   }
 
   return selected;
@@ -653,6 +699,30 @@ function getGamePhase(level) {
   return "late";
 }
 
+function getDifficultyIndicator(level, profileId, feelMode) {
+  const safeLevel = Math.max(1, Math.floor(level));
+  const baseStars = safeLevel <= 2 ? 1 : safeLevel <= 4 ? 2 : safeLevel <= 6 ? 3 : safeLevel <= 8 ? 4 : 5;
+
+  const profileOffset = profileId === "casual" ? -1 : profileId === "hardcore" ? 1 : 0;
+  const feelOffset = feelMode === "pro" ? 1 : feelMode === "zen" ? -1 : 0;
+  const stars = Math.max(1, Math.min(5, baseStars + profileOffset + feelOffset));
+
+  const labels = {
+    1: "Tres doux",
+    2: "Accessible",
+    3: "Intermediaire",
+    4: "Soutenu",
+    5: "Expert"
+  };
+
+  return {
+    stars,
+    label: labels[stars] || "Intermediaire",
+    starsText: `${"★".repeat(stars)}${"☆".repeat(5 - stars)}`,
+    levelProgress: Math.min(100, Math.max(10, Math.round((safeLevel / 10) * 100)))
+  };
+}
+
 function getProfileCalibrationScale(profileId) {
   if (profileId === "casual") {
     return {
@@ -765,6 +835,7 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   const orphanResolvedRef = useRef(false);
   const endgameRescueRef = useRef(false);
   const askedQuestionIdsRef = useRef(new Set());
+  const askedQuestionThemesRef = useRef([]);
   const levelStatsRef = useRef(createLevelRuntimeStats());
   const audioContextRef = useRef(null);
   const victoryCelebratedLevelRef = useRef(0);
@@ -774,6 +845,10 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   const boardScrollRef = useRef(null);
   const [tileSizePx, setTileSizePx] = useState(36);
   const phaseName = getGamePhase(level);
+  const difficultyIndicator = useMemo(
+    () => getDifficultyIndicator(level, profileId, feelMode),
+    [level, profileId, feelMode]
+  );
   const calibrationByPhase = useMemo(() => {
     const modeTable = FEEL_MODE_BALANCE_TABLE[feelMode] || FEEL_MODE_BALANCE_TABLE.balanced;
     const modeOverrides = feelMode === "pro" ? null : calibrationOverrides?.[feelMode];
@@ -953,6 +1028,7 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
     orphanResolvedRef.current = false;
     endgameRescueRef.current = false;
     askedQuestionIdsRef.current.clear();
+    askedQuestionThemesRef.current = [];
     levelStatsRef.current = createLevelRuntimeStats();
     setComboCount(0);
     setBestCombo(0);
@@ -1429,7 +1505,7 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
 
     if (tile.type === "quiz") {
       pushHistorySnapshot();
-      const nextQuestion = pickQuestionWithoutRepeat(level, askedQuestionIdsRef.current);
+      const nextQuestion = pickQuestionWithoutRepeat(level, askedQuestionIdsRef.current, askedQuestionThemesRef.current);
       askedQuestionIdsRef.current.add(nextQuestion.id);
       setQuiz(nextQuestion);
       setTiles((prev) =>
@@ -1777,6 +1853,23 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
           <p>Sensation: <strong>{feelLabel}</strong></p>
         </div>
 
+        <section className="rounded-2xl border border-amber-200/25 bg-emerald-950/35 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-amber-50">
+            <p>
+              Difficulte: <strong>{difficultyIndicator.starsText}</strong> ({difficultyIndicator.label})
+            </p>
+            <p>
+              Progression niveau: <strong>{difficultyIndicator.levelProgress}%</strong>
+            </p>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-emerald-900/70">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-300 via-amber-300 to-orange-300"
+              style={{ width: `${difficultyIndicator.levelProgress}%` }}
+            />
+          </div>
+        </section>
+
         <section className="game-hud-panel" aria-label="HUD dynamique de progression">
           <article className="hud-card hud-card-combo">
             <div className="hud-headline">
@@ -1932,8 +2025,19 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
               const x = boardBounds.minX + xOffset;
               const y = boardBounds.minY + yOffset;
               const tile = visibleByCell.get(`${x}-${y}`);
+              const emptyThemeVariant = (x + y) % 3 === 0 ? "home" : (x + y) % 3 === 1 ? "away" : "accent";
 
               if (!tile) {
+                if (isWorldCupMode) {
+                  return (
+                    <div
+                      key={`empty-${x}-${y}`}
+                      className={`worldcup-empty-cell worldcup-empty-cell-${emptyThemeVariant} aspect-[3/4] pointer-events-none`}
+                      aria-hidden="true"
+                    />
+                  );
+                }
+
                 return <div key={`empty-${x}-${y}`} className="aspect-[3/4] pointer-events-none" />;
               }
 

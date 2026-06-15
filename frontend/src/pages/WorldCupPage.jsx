@@ -201,6 +201,7 @@ export default function WorldCupPage() {
               <div>
                 <p className="font-semibold">Equipe en lice: {selectedCountry.name}</p>
                 <p className="text-sm opacity-85">{selectedCountry.slogan}</p>
+                <p className="text-sm opacity-80">{selectedCountry.theme?.description || `Selection nationale de ${selectedCountry.name} en mode drapeau.`}</p>
               </div>
             </div>
 
@@ -211,15 +212,24 @@ export default function WorldCupPage() {
               </div>
               <div className="worldcup-team-card">
                 <p className="worldcup-team-label">Maillot domicile</p>
-                <p className="worldcup-team-value">{selectedCountry.jersey.home}</p>
+                <p className="worldcup-team-value worldcup-kit-value">
+                  <span className="worldcup-kit-dot" style={{ backgroundColor: selectedCountry.colors.primary }} aria-hidden="true" />
+                  {selectedCountry.jersey.home}
+                </p>
               </div>
               <div className="worldcup-team-card">
                 <p className="worldcup-team-label">Maillot exterieur</p>
-                <p className="worldcup-team-value">{selectedCountry.jersey.away}</p>
+                <p className="worldcup-team-value worldcup-kit-value">
+                  <span className="worldcup-kit-dot" style={{ backgroundColor: selectedCountry.colors.secondary }} aria-hidden="true" />
+                  {selectedCountry.jersey.away}
+                </p>
               </div>
               <div className="worldcup-team-card">
                 <p className="worldcup-team-label">Accent visuel</p>
-                <p className="worldcup-team-value">{selectedCountry.jersey.accent}</p>
+                <p className="worldcup-team-value worldcup-kit-value">
+                  <span className="worldcup-kit-dot" style={{ backgroundColor: selectedCountry.colors.accent }} aria-hidden="true" />
+                  {selectedCountry.jersey.accent}
+                </p>
               </div>
             </div>
 
