@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { apiFetch } from "../services/api.js";
 import CountryFlag from "../components/CountryFlag.jsx";
-import { findCountryByCode } from "../data/worldCupCountries.js";
+import { findCountryByCode, normalizeCountryCode } from "../data/worldCupCountries.js";
 
 /**
  * Page profil utilisateur local (session navigateur).
@@ -30,7 +30,9 @@ export default function ProfilePage() {
   const [profileStatus, setProfileStatus] = useState("");
   const [sessionChecked, setSessionChecked] = useState(false);
   const [avatarDataUrl, setAvatarDataUrl] = useState(() => localStorage.getItem("mmw_profile_avatar_data_url") || "");
-  const selectedCountry = findCountryByCode(worldCupCountryCode);
+  const [profileWorldCupCountryCode, setProfileWorldCupCountryCode] = useState("");
+  const selectedCountry = findCountryByCode(profileWorldCupCountryCode);
+  const hasWorldCupRegistration = Boolean(profileWorldCupCountryCode && selectedCountry);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -77,6 +79,28 @@ export default function ProfilePage() {
 
     hydrateProfile();
   }, [token]);
+
+  useEffect(() => {
+    async function hydrateWorldCupCountry() {
+      if (!token || !user?.id) {
+        setProfileWorldCupCountryCode("");
+        return;
+      }
+
+      try {
+        const rows = await apiFetch("/games/worldcup/registrations");
+        const registration = Array.isArray(rows)
+          ? rows.find((row) => String(row.user_id || "") === String(user.id))
+          : null;
+
+        setProfileWorldCupCountryCode(normalizeCountryCode(registration?.country_code));
+      } catch {
+        setProfileWorldCupCountryCode("");
+      }
+    }
+
+    hydrateWorldCupCountry();
+  }, [token, user?.id]);
 
   /**
    * Supprime la session locale puis recharge l'UI.
@@ -217,9 +241,9 @@ export default function ProfilePage() {
                   Retirer l'avatar
                 </button>
               </div>
-              {selectedCountry && (
+              {hasWorldCupRegistration && selectedCountry && (
                 <div className="ml-auto rounded-2xl border border-amber-800/20 bg-amber-50/80 px-3 py-2 text-sm text-amber-950">
-                  <p className="font-semibold">Pays selectionne</p>
+                  <p className="font-semibold">Pays World Cup enregistre</p>
                   <p className="mt-1 inline-flex items-center gap-2">
                     <CountryFlag country={selectedCountry} size={20} />
                     {selectedCountry.name} ({selectedCountry.code})
