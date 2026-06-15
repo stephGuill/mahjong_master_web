@@ -767,7 +767,9 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   const askedQuestionIdsRef = useRef(new Set());
   const levelStatsRef = useRef(createLevelRuntimeStats());
   const audioContextRef = useRef(null);
-  const levelStartRef = useRef(Date.now());
+  const victoryCelebratedLevelRef = useRef(0);
+  const levelStartRef = useRef(null);
+  const timerStartedRef = useRef(false);
   const levelSyncPromiseRef = useRef(null);
   const boardScrollRef = useRef(null);
   const [tileSizePx, setTileSizePx] = useState(36);
@@ -795,6 +797,8 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   const comboMeterPercent = Math.min((comboCount / comboMeterCap) * 100, 100);
   const streakToPenaltyPercent = Math.min((errorStreak / 3) * 100, 100);
   const penaltyClockText = levelPenaltySeconds > 0 ? `+${levelPenaltySeconds}s` : "Aucune";
+  const isMilestoneLevel = level > 0 && level % 5 === 0;
+  const isBossClearLevel = level === 10;
 
   const remainingNormal = useMemo(
     () => tiles.filter((tile) => tile.type === "normal" && !tile.removed).length,
@@ -902,6 +906,11 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
 
   useEffect(() => {
     const timer = setInterval(() => {
+      if (!timerStartedRef.current || !levelStartRef.current) {
+        setElapsedSeconds(levelPenaltySeconds);
+        return;
+      }
+
       const baseElapsed = Math.max(1, Math.floor((Date.now() - levelStartRef.current) / 1000));
       setElapsedSeconds(baseElapsed + levelPenaltySeconds);
     }, 1000);
@@ -938,7 +947,8 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
 
   useEffect(() => {
     // Reset des marqueurs a chaque niveau.
-    levelStartRef.current = Date.now();
+    levelStartRef.current = null;
+    timerStartedRef.current = false;
     autoShuffleRef.current = false;
     orphanResolvedRef.current = false;
     endgameRescueRef.current = false;
@@ -1019,6 +1029,19 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   }, [isDeadlocked, remainingNormal, tiles]);
 
   useEffect(() => {
+    if (remainingNormal !== 0) {
+      return;
+    }
+
+    if (victoryCelebratedLevelRef.current === level) {
+      return;
+    }
+
+    victoryCelebratedLevelRef.current = level;
+    playLevelUpFanfare({ milestone: level % 5 === 0, boss: level === 10 });
+  }, [remainingNormal, level]);
+
+  useEffect(() => {
     if (remainingNormal !== 0 || lastSubmittedLevel === level) {
       return undefined;
     }
@@ -1064,9 +1087,13 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
     setIsSyncing(true);
 
     try {
+      const baseElapsed =
+        timerStartedRef.current && levelStartRef.current
+          ? Math.max(1, Math.floor((Date.now() - levelStartRef.current) / 1000))
+          : 0;
       const elapsedSeconds = Math.max(
         1,
-        Math.floor((Date.now() - levelStartRef.current) / 1000) + levelPenaltySeconds
+        baseElapsed + levelPenaltySeconds
       );
 
       await apiFetch("/games", {
@@ -1224,7 +1251,7 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
     }
   }
 
-  function playLevelUpFanfare() {
+  function playLevelUpFanfare({ milestone = false, boss = false } = {}) {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -1234,44 +1261,80 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
       }
 
       const ctx = audioContextRef.current;
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
       const now = ctx.currentTime;
       const master = ctx.createGain();
 
+      const peakGain = boss ? 0.13 : milestone ? 0.11 : 0.085;
+      const totalDuration = boss ? 2.7 : milestone ? 2.4 : 2.05;
+
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(0.065, now + 0.03);
-      master.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+      master.gain.exponentialRampToValueAtTime(peakGain, now + 0.04);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + totalDuration);
       master.connect(ctx.destination);
 
-      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const notes = boss
+        ? [392, 523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093]
+        : milestone
+        ? [523.25, 659.25, 783.99, 1046.5, 1174.66, 1318.51, 1567.98]
+        : [523.25, 659.25, 783.99, 1046.5, 987.77, 1174.66];
       notes.forEach((frequency, index) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        const noteTime = now + index * 0.1;
+        const noteTime = now + index * (boss ? 0.13 : milestone ? 0.145 : 0.17);
 
         osc.type = "triangle";
         osc.frequency.setValueAtTime(frequency, noteTime);
         gain.gain.setValueAtTime(0.0001, noteTime);
-        gain.gain.exponentialRampToValueAtTime(0.42, noteTime + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 0.24);
+        gain.gain.exponentialRampToValueAtTime(boss ? 0.5 : milestone ? 0.46 : 0.4, noteTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + (boss ? 0.4 : milestone ? 0.34 : 0.3));
 
         osc.connect(gain);
         gain.connect(master);
         osc.start(noteTime);
-        osc.stop(noteTime + 0.26);
+        osc.stop(noteTime + (boss ? 0.46 : milestone ? 0.4 : 0.34));
       });
 
       const shimmer = ctx.createOscillator();
       const shimmerGain = ctx.createGain();
       shimmer.type = "sine";
-      shimmer.frequency.setValueAtTime(1318.5, now + 0.08);
-      shimmer.frequency.exponentialRampToValueAtTime(1760, now + 0.55);
+      shimmer.frequency.setValueAtTime(boss ? 1567.98 : milestone ? 1396.91 : 1318.5, now + 0.12);
+      shimmer.frequency.exponentialRampToValueAtTime(boss ? 2637.02 : milestone ? 1975.53 : 1760, now + (boss ? 1.9 : milestone ? 1.35 : 1.12));
       shimmerGain.gain.setValueAtTime(0.0001, now + 0.08);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.12, now + 0.2);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+      shimmerGain.gain.exponentialRampToValueAtTime(boss ? 0.22 : milestone ? 0.18 : 0.14, now + 0.28);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + (boss ? 2.4 : milestone ? 1.9 : 1.6));
       shimmer.connect(shimmerGain);
       shimmerGain.connect(master);
       shimmer.start(now + 0.08);
-      shimmer.stop(now + 0.82);
+      shimmer.stop(now + (boss ? 2.45 : milestone ? 1.95 : 1.65));
+
+      const impact = ctx.createOscillator();
+      const impactGain = ctx.createGain();
+      impact.type = "sine";
+      impact.frequency.setValueAtTime(190, now);
+      impact.frequency.exponentialRampToValueAtTime(82, now + 0.16);
+      impactGain.gain.setValueAtTime(0.0001, now);
+      impactGain.gain.exponentialRampToValueAtTime(boss ? 0.34 : milestone ? 0.28 : 0.2, now + 0.015);
+      impactGain.gain.exponentialRampToValueAtTime(0.0001, now + (boss ? 0.4 : milestone ? 0.32 : 0.24));
+      impact.connect(impactGain);
+      impactGain.connect(master);
+      impact.start(now);
+      impact.stop(now + (boss ? 0.42 : milestone ? 0.34 : 0.26));
+
+      const tail = ctx.createOscillator();
+      const tailGain = ctx.createGain();
+      tail.type = "triangle";
+      tail.frequency.setValueAtTime(698.46, now + (boss ? 1.2 : milestone ? 1.05 : 1.1));
+      tail.frequency.exponentialRampToValueAtTime(boss ? 1396.91 : milestone ? 1174.66 : 987.77, now + (boss ? 2.45 : milestone ? 2.05 : 1.85));
+      tailGain.gain.setValueAtTime(0.0001, now + (boss ? 1.16 : milestone ? 1.02 : 1.08));
+      tailGain.gain.exponentialRampToValueAtTime(boss ? 0.28 : milestone ? 0.22 : 0.16, now + (boss ? 1.34 : milestone ? 1.2 : 1.24));
+      tailGain.gain.exponentialRampToValueAtTime(0.0001, now + (boss ? 2.66 : milestone ? 2.28 : 1.98));
+      tail.connect(tailGain);
+      tailGain.connect(master);
+      tail.start(now + (boss ? 1.16 : milestone ? 1.02 : 1.08));
+      tail.stop(now + (boss ? 2.7 : milestone ? 2.32 : 2.02));
     } catch {
       // Son non critique: on ignore silencieusement en cas de blocage navigateur.
     }
@@ -1351,6 +1414,11 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
 
   function handleTileClick(tile) {
     // Gestion clic tuile: verification liberte, quiz, selection, puis tentative de paire.
+    if (!timerStartedRef.current) {
+      timerStartedRef.current = true;
+      levelStartRef.current = Date.now();
+    }
+
     if (quiz || selected.find((item) => item.id === tile.id) || tile.removed) return;
 
     const free = isTileFree(tile, tiles);
@@ -1632,16 +1700,30 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   if (remainingNormal === 0) {
     return (
       <section
-        className={`card space-y-4 text-center victory-card ${dangerFlash ? "danger-flash" : ""}`}
+        className={`card space-y-4 text-center victory-card victory-showtime ${isMilestoneLevel ? "victory-milestone" : ""} ${isBossClearLevel ? "victory-boss-clear" : ""} ${dangerFlash ? "danger-flash" : ""}`}
         style={themeVars}
       >
+        <div className="victory-flash" aria-hidden="true" />
+        <div className="victory-glow" aria-hidden="true" />
+        <div className="victory-ring" aria-hidden="true" />
+        {isBossClearLevel && <div className="victory-boss-crown" aria-hidden="true" />}
+        <div className="victory-burst" aria-hidden="true">
+          <span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span />
+        </div>
         <div className="victory-sparkles" aria-hidden="true">
           <span />
           <span />
           <span />
           <span />
         </div>
-        <h2 className="section-title">Niveau {level} valide</h2>
+        <h2 className="section-title victory-title">Niveau {level} valide</h2>
+        <p className="victory-tagline">
+          {isBossClearLevel
+            ? "Mini Boss Clear! Niveau 10 dompte avec panache."
+            : isMilestoneLevel
+            ? `Palier ${level} atteint! Celebration maximale.`
+            : "Victoire eclatante! Prets pour le prochain challenge?"}
+        </p>
         {isWorldCupMode && country && <p className="worldcup-inline-country"><CountryFlag country={country} size={20} /> {country.name}</p>}
         <p>
           <span className={profileThemeClass}>Profil {profileLabel}</span>
@@ -1659,7 +1741,7 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
         >
           {isSyncing ? "Sauvegarde..." : "Sauvegarder progression"}
         </button>
-        <button className="btn-primary inline-flex level-up-btn" onClick={goToNextLevel}>
+        <button className="btn-primary inline-flex level-up-btn level-up-btn-wow" onClick={goToNextLevel}>
           Passer au niveau suivant
         </button>
       </section>
