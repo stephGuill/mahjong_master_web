@@ -113,20 +113,36 @@ function buildProgressiveCapLayer(level, supportSlots, supportZ) {
   const interiorSlots = supportSlots.filter((slot) => !isEdgeSlot(slot, bounds));
   const source = interiorSlots.length >= 6 ? interiorSlots : supportSlots;
 
-  const stride = 2 + (phase % 3);
+  // Niveaux 11-15: motif plus dense pour renforcer la pression de jeu.
+  const stride = phase <= 5 ? 2 + (phase % 2) : 2 + (phase % 3);
   const wave = phase % 5;
 
   let cap = source.filter(
     (slot) => (slot.x + slot.y + wave) % stride === 0 || (slot.x * 2 + slot.y + wave) % (stride + 1) === 1
   );
 
-  const maxCoverage = Math.max(6, Math.floor(source.length * 0.42));
+  // Couverture progressive: plus marquee entre 11 et 15, puis stabilisee.
+  const targetCoverage =
+    phase <= 5
+      ? 0.46 + phase * 0.014
+      : 0.5;
+  const minCapTiles = level >= 11 ? 8 : 6;
+  const maxCoverage = Math.max(minCapTiles, Math.floor(source.length * Math.min(targetCoverage, 0.52)));
   if (cap.length > maxCoverage) {
     cap = shuffle(cap).slice(0, maxCoverage);
   }
 
   if (cap.length < 4) {
-    cap = source.filter((slot, index) => index % 2 === wave % 2).slice(0, Math.max(4, Math.floor(source.length * 0.35)));
+    cap = source
+      .filter((slot, index) => index % 2 === wave % 2)
+      .slice(0, Math.max(4, Math.floor(source.length * Math.max(targetCoverage - 0.08, 0.35))));
+  }
+
+  if (cap.length < minCapTiles) {
+    const missing = minCapTiles - cap.length;
+    const usedKeys = new Set(cap.map((slot) => `${slot.x}-${slot.y}`));
+    const fillers = shuffle(source).filter((slot) => !usedKeys.has(`${slot.x}-${slot.y}`)).slice(0, missing);
+    cap = [...cap, ...fillers];
   }
 
   return cap.map((slot) => ({ x: slot.x, y: slot.y, z: supportZ + 1 }));
@@ -646,6 +662,9 @@ export default function MahjongBoard() {
   const endgameRescueRef = useRef(false);
   const askedQuestionIdsRef = useRef(new Set());
   const levelStartRef = useRef(Date.now());
+  const levelSyncPromiseRef = useRef(null);
+  const boardScrollRef = useRef(null);
+  const [tileSizePx, setTileSizePx] = useState(36);
 
   const remainingNormal = useMemo(
     () => tiles.filter((tile) => tile.type === "normal" && !tile.removed).length,
@@ -670,6 +689,15 @@ export default function MahjongBoard() {
     return topTiles;
   }, [activeTiles]);
 
+  const stackCountByCell = useMemo(() => {
+    const stacks = new Map();
+    for (const tile of activeTiles) {
+      const key = `${tile.x}-${tile.y}`;
+      stacks.set(key, (stacks.get(key) || 0) + 1);
+    }
+    return stacks;
+  }, [activeTiles]);
+
   const boardBounds = useMemo(() => {
     const xs = tiles.map((tile) => tile.x);
     const ys = tiles.map((tile) => tile.y);
@@ -681,6 +709,40 @@ export default function MahjongBoard() {
       maxY: Math.max(...ys)
     };
   }, [tiles]);
+
+  const columnCount = boardBounds.maxX - boardBounds.minX + 1;
+
+  useEffect(() => {
+    const boardHost = boardScrollRef.current;
+    if (!boardHost || columnCount <= 0) {
+      return undefined;
+    }
+
+    function updateTileSize() {
+      const availableWidth = Math.max(0, boardHost.clientWidth - 16);
+      const gap = window.matchMedia("(min-width: 640px)").matches ? 6 : 3;
+      const raw = Math.floor((availableWidth - gap * (columnCount - 1)) / columnCount);
+      const next = Math.max(18, Math.min(64, raw));
+      setTileSizePx(next);
+    }
+
+    updateTileSize();
+
+    let observer;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateTileSize);
+      observer.observe(boardHost);
+    }
+
+    window.addEventListener("resize", updateTileSize);
+
+    return () => {
+      window.removeEventListener("resize", updateTileSize);
+      if (observer) {
+        observer.disconnect();
+      }
+    };
+  }, [columnCount]);
 
   const bestLocalScore = Number(localStorage.getItem("mmw_best_local") || 0);
   const profileLabel =
@@ -792,14 +854,24 @@ export default function MahjongBoard() {
   }, [isDeadlocked, remainingNormal, tiles]);
 
   useEffect(() => {
-    async function submitLevelScore() {
-      await syncProgress({ reason: "level-complete" });
+    if (remainingNormal !== 0 || lastSubmittedLevel === level) {
+      return undefined;
     }
 
-    if (remainingNormal === 0 && lastSubmittedLevel !== level) {
-      setLastSubmittedLevel(level);
-      submitLevelScore();
+    let cancelled = false;
+
+    async function submitLevelScore() {
+      const synced = await syncProgress({ reason: "level-complete" });
+      if (!cancelled && synced) {
+        setLastSubmittedLevel(level);
+      }
     }
+
+    submitLevelScore();
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     lastSubmittedLevel,
     level,
@@ -812,6 +884,11 @@ export default function MahjongBoard() {
   ]);
 
   async function syncProgress({ reason = "manual" } = {}) {
+    if (reason === "level-complete" && levelSyncPromiseRef.current) {
+      return levelSyncPromiseRef.current;
+    }
+
+    const performSync = async () => {
     const token = localStorage.getItem("mmw_token");
     if (!token) {
       setSyncMessage("Connecte-toi pour sauvegarder score et profil.");
@@ -849,6 +926,8 @@ export default function MahjongBoard() {
         window.dispatchEvent(new Event("mmw-auth-changed"));
       }
 
+      window.dispatchEvent(new Event("mmw-leaderboard-updated"));
+
       setSyncMessage(
         reason === "manual"
           ? "Progression sauvegardee avec succes."
@@ -861,13 +940,26 @@ export default function MahjongBoard() {
     } finally {
       setIsSyncing(false);
     }
+    };
+
+    if (reason !== "level-complete") {
+      return performSync();
+    }
+
+    levelSyncPromiseRef.current = performSync().finally(() => {
+      levelSyncPromiseRef.current = null;
+    });
+
+    return levelSyncPromiseRef.current;
   }
 
   async function goToNextLevel() {
     // Transition de niveau + recompenses de ressources gameplay.
     if (lastSubmittedLevel !== level) {
-      setLastSubmittedLevel(level);
-      await syncProgress({ reason: "level-complete" });
+      const synced = await syncProgress({ reason: "level-complete" });
+      if (synced) {
+        setLastSubmittedLevel(level);
+      }
     }
 
     const nextLevel = level + 1;
@@ -1272,11 +1364,11 @@ export default function MahjongBoard() {
         </p>
       )}
 
-      <div className="mahjong-board-scroll">
+      <div className="mahjong-board-scroll" ref={boardScrollRef}>
         <div
           className="mahjong-grid rounded-3xl border border-amber-800/20 bg-emerald-950/85 p-2 sm:p-3"
           style={{
-            gridTemplateColumns: `repeat(${boardBounds.maxX - boardBounds.minX + 1}, minmax(0, clamp(28px, 7.4vw, 64px)))`
+            gridTemplateColumns: `repeat(${columnCount}, minmax(0, ${tileSizePx}px))`
           }}
         >
           {Array.from({ length: boardBounds.maxY - boardBounds.minY + 1 }).flatMap((_, yOffset) =>
@@ -1292,6 +1384,14 @@ export default function MahjongBoard() {
               const isSelected = selected.some((item) => item.id === tile.id);
               const free = isTileFree(tile, tiles);
               const isHinted = hintedIds.includes(tile.id);
+              const stackCount = stackCountByCell.get(`${x}-${y}`) || 1;
+              const hasStack = stackCount > 1;
+              const hiddenLayers = Math.max(0, stackCount - 1);
+              const hasJadeAccent = tile.type === "normal" && (tile.x + tile.y + tile.z) % 4 === 0;
+              const isoX = tile.z >= 2 ? 3 + (tile.z - 2) * 1.2 : tile.z * 1.1;
+              const isoY = tile.z >= 2 ? -10 - (tile.z - 2) * 3 : tile.z * -4;
+              const shadowLift = tile.z >= 2 ? 1.25 : 1;
+              const sideShadowAlpha = tile.z >= 2 ? 0.42 : 0.28;
 
               return (
                 <button
@@ -1305,10 +1405,24 @@ export default function MahjongBoard() {
                         : free
                           ? "mahjong-tile-free"
                           : "mahjong-tile-blocked"
-                  } ${isHinted ? "mahjong-tile-hinted" : ""}`}
-                  style={{ "--tile-depth": tile.z }}
+                  } ${hasStack ? "mahjong-tile-stacked" : ""} ${hasJadeAccent ? "mahjong-tile-jade-rim" : ""} ${isHinted ? "mahjong-tile-hinted" : ""}`}
+                  style={{
+                    "--tile-depth": tile.z,
+                    "--stack-size": stackCount,
+                    "--tile-iso-x": `${isoX}px`,
+                    "--tile-iso-y": `${isoY}px`,
+                    "--tile-shadow-lift": shadowLift,
+                    "--tile-side-shadow-alpha": sideShadowAlpha
+                  }}
                   title={free ? "Tuile libre" : "Tuile bloquee"}
                 >
+                  {hasStack && (
+                    <span
+                      className="mahjong-tile-underlay"
+                      style={{ "--underlay-count": Math.min(hiddenLayers, 3) }}
+                      aria-hidden="true"
+                    />
+                  )}
                   {tile.value}
                 </button>
               );
