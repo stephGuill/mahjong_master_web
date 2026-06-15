@@ -2,6 +2,7 @@
 .env
 *.log
 .dist
+frontend/dist/
 coverage
 .vscode
 .DS_Store

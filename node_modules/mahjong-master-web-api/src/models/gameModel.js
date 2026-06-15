@@ -124,10 +124,24 @@ export async function createGame({ userId, mode, levelReached, score, durationSe
  */
 export async function getTopScores(limit = 20) {
   const sql = `
-    SELECT g.id, g.score, g.level_reached, g.created_at, u.username
-    FROM games g
-    LEFT JOIN users u ON u.id = g.user_id
-    ORDER BY g.score DESC, g.created_at ASC
+    WITH ranked AS (
+      SELECT
+        g.id,
+        g.score,
+        g.level_reached,
+        g.created_at,
+        u.username,
+        ROW_NUMBER() OVER (
+          PARTITION BY COALESCE(g.user_id::text, CONCAT('guest-', g.id::text))
+          ORDER BY g.score DESC, g.created_at ASC
+        ) AS rn
+      FROM games g
+      LEFT JOIN users u ON u.id = g.user_id
+    )
+    SELECT id, score, level_reached, created_at, username
+    FROM ranked
+    WHERE rn = 1
+    ORDER BY score DESC, created_at ASC
     LIMIT $1
   `;
   const result = await query(sql, [limit]);

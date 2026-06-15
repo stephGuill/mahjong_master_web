@@ -206,9 +206,19 @@ const SCREEN_TO_LEVEL = {
  * @returns {{base:string[], upper:string[], top:string[]}}
  */
 export function getBoardLayout(level) {
-  // Rotation circulaire des layouts pour supporter des niveaux superieurs au nombre de patrons.
-  const size = Object.keys(BOARD_LAYOUTS).length;
   const safeLevel = Math.max(1, level);
+
+  // A partir du niveau 10, on recycle uniquement des patrons avances
+  // pour garder des plateaux plus denses et coherents avec la difficulte.
+  if (safeLevel >= 10) {
+    const highLevelPatterns = [8, 9, 10];
+    const index = (safeLevel - 10) % highLevelPatterns.length;
+    const key = highLevelPatterns[index];
+    return BOARD_LAYOUTS[key] || BOARD_LAYOUTS[10];
+  }
+
+  // Rotation circulaire classique pour les niveaux d'introduction.
+  const size = Object.keys(BOARD_LAYOUTS).length;
   const normalized = ((safeLevel - 1) % size) + 1;
   return BOARD_LAYOUTS[normalized] || BOARD_LAYOUTS[1];
 }
