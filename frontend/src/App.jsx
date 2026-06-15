@@ -16,11 +16,11 @@ import AdminPage from "./pages/AdminPage.jsx";
 
 // Navigation principale reutilisee par le header desktop et le panneau mobile.
 const publicLinks = [
-  { to: "/", label: "Accueil" },
-  { to: "/play", label: "Jouer" },
-  { to: "/leaderboard", label: "Podium" },
-  { to: "/faq", label: "FAQ" },
-  { to: "/legal", label: "RGPD" }
+  { to: "/", label: "Accueil", icon: "⛩" },
+  { to: "/play", label: "Jouer", icon: "🀄" },
+  { to: "/leaderboard", label: "Podium", icon: "🏮" },
+  { to: "/faq", label: "FAQ", icon: "🍃" },
+  { to: "/legal", label: "RGPD", icon: "📜" }
 ];
 
 function readStoredRole() {
@@ -123,10 +123,10 @@ export default function App() {
 
   const links = [
     ...publicLinks,
-    ...(isAuthenticated && userRole === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
+    ...(isAuthenticated && userRole === "admin" ? [{ to: "/admin", label: "Admin", icon: "🧭" }] : []),
     isAuthenticated
-      ? { to: "/profile", label: "Mon Profil" }
-      : { to: "/auth", label: "Connexion" }
+      ? { to: "/profile", label: "Mon Profil", icon: "🪷" }
+      : { to: "/auth", label: "Connexion", icon: "🕊" }
   ];
 
   // A chaque navigation, on referme le panneau mobile pour garder l'interface propre.
@@ -152,7 +152,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-scene text-ink">
       {/* Bandeau haut de page: identité + navigation principale. */}
-      <header className="wood-strip sticky top-0 z-20 backdrop-blur">
+      <header className="wood-strip sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-8">
           <NavLink to="/" className="flex items-center gap-2 font-title text-xl tracking-wide text-amber-100 baseline-tight">
             <span className="grid h-8 w-8 place-items-center rounded-full border border-amber-200/60 bg-amber-300/20 text-sm">
@@ -195,8 +195,8 @@ export default function App() {
       {isMenuOpen && (
         <div className="mobile-overlay lg:hidden" onClick={() => setIsMenuOpen(false)}>
           <aside className="mobile-sidebar" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <p className="font-title text-xl text-amber-100 baseline-tight">Navigation</p>
+            <div className="mobile-sidebar-head">
+              <p className="mobile-sidebar-title">Menu</p>
               <button
                 type="button"
                 className="mobile-nav-toggle"
@@ -213,8 +213,11 @@ export default function App() {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) => `mobile-link ${isActive ? "active" : ""}`}
+                  aria-label={item.label}
+                  title={item.label}
                 >
-                  {item.label}
+                  <span className="mobile-link-icon" aria-hidden="true">{item.icon}</span>
+                  <span className="mobile-link-label">{item.label}</span>
                 </NavLink>
               ))}
             </nav>
