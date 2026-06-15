@@ -11,15 +11,28 @@ export default function LeaderboardPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Chargement initial du classement depuis l'API backend.
-    apiFetch("/leaderboard")
-      .then(setRows)
-      .catch(() => {
+    async function loadLeaderboard() {
+      try {
+        // Chargement initial du classement depuis l'API backend.
+        const data = await apiFetch("/leaderboard");
+        setRows(data);
+        setError("");
+      } catch {
         // Degradation gracieuse: afficher au moins le meilleur score local invite.
         const localScore = Number(localStorage.getItem("mmw_best_local") || 0);
         setRows([{ username: "Invite", score: localScore, level_reached: 1 }]);
         setError("API indisponible: affichage du score local uniquement.");
-      });
+      }
+    }
+
+    loadLeaderboard();
+
+    // Rafraichissement reactif quand une sauvegarde de score est emise.
+    window.addEventListener("mmw-leaderboard-updated", loadLeaderboard);
+
+    return () => {
+      window.removeEventListener("mmw-leaderboard-updated", loadLeaderboard);
+    };
   }, []);
 
   return (

@@ -1,5 +1,5 @@
 // Profil local de session: infos user stockees en localStorage + partage ami par email.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch } from "../services/api.js";
 
 /**
@@ -8,11 +8,47 @@ import { apiFetch } from "../services/api.js";
  */
 export default function ProfilePage() {
   // Les donnees utilisateur viennent de la session navigateur, pas d'un store global.
-  const user = JSON.parse(localStorage.getItem("mmw_user") || "null");
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("mmw_user") || "null"));
   const token = localStorage.getItem("mmw_token");
   const [emails, setEmails] = useState("");
   const [inviteMessage, setInviteMessage] = useState("Viens tester mon jeu Mahjong Master Web.");
   const [inviteStatus, setInviteStatus] = useState("");
+  const [invitePreviewLinks, setInvitePreviewLinks] = useState([]);
+  const [profileStatus, setProfileStatus] = useState("");
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    async function hydrateProfile() {
+      if (!token) {
+        setSessionChecked(true);
+        return;
+      }
+
+      setProfileStatus("Chargement du profil...");
+
+      try {
+        const data = await apiFetch("/auth/me");
+        if (data?.user) {
+          setUser(data.user);
+          localStorage.setItem("mmw_user", JSON.stringify(data.user));
+          setProfileStatus("");
+          setSessionChecked(true);
+          return;
+        }
+        setProfileStatus("Profil introuvable.");
+        setSessionChecked(true);
+      } catch (error) {
+        localStorage.removeItem("mmw_token");
+        localStorage.removeItem("mmw_user");
+        window.dispatchEvent(new Event("mmw-auth-changed"));
+        setUser(null);
+        setProfileStatus(error.message || "Session invalide. Reconnecte-toi.");
+        setSessionChecked(true);
+      }
+    }
+
+    hydrateProfile();
+  }, [token]);
 
   /**
    * Supprime la session locale puis recharge l'UI.
@@ -28,6 +64,7 @@ export default function ProfilePage() {
   async function sendInvites(event) {
     event.preventDefault();
     setInviteStatus("Envoi des invitations...");
+    setInvitePreviewLinks([]);
 
     try {
       // L'utilisateur peut coller plusieurs adresses separees par virgule, point-virgule ou retour ligne.
@@ -42,8 +79,20 @@ export default function ProfilePage() {
       });
 
       setInviteStatus(data.message || "Invitations envoyees.");
+      setInvitePreviewLinks(Array.isArray(data.invitePreviewLinks) ? data.invitePreviewLinks : []);
       setEmails("");
     } catch (error) {
+      const message = error.message || "Impossible d'envoyer les invitations.";
+
+      if (message.toLowerCase().includes("token")) {
+        localStorage.removeItem("mmw_token");
+        localStorage.removeItem("mmw_user");
+        window.dispatchEvent(new Event("mmw-auth-changed"));
+        setUser(null);
+        setInviteStatus("Session expiree ou invalide. Reconnecte-toi puis reessaie.");
+        return;
+      }
+
       setInviteStatus(error.message || "Impossible d'envoyer les invitations.");
     }
   }
@@ -52,11 +101,37 @@ export default function ProfilePage() {
     <section className="card space-y-3">
       <h1 className="section-title">Profil joueur</h1>
       {!token && <p className="status-text">Mode invite actif. Connecte-toi pour synchroniser tes scores.</p>}
-      {token && user && (
+      {profileStatus && <p className="status-text text-sm">{profileStatus}</p>}
+      {token && !sessionChecked && <p className="status-text text-sm">Verification de la session...</p>}
+      {token && sessionChecked && user && (
         <>
           <p>Pseudo: <strong>{user.username}</strong></p>
           <p>Email: <strong>{user.email}</strong></p>
           <p>Meilleur score: <strong>{user.best_score ?? 0}</strong></p>
+          {user.progress && (
+            <div className="rounded-2xl border border-amber-800/20 bg-white/70 p-3">
+              <p className="font-semibold text-amber-950">Progression sauvegardee</p>
+              <p className="status-text text-sm">Niveau actuel: <strong>{user.progress.current_level}</strong></p>
+              <p className="status-text text-sm">Niveau max: <strong>{user.progress.max_level}</strong></p>
+              <p className="status-text text-sm">Score cumule: <strong>{user.progress.total_score}</strong></p>
+              <p className="status-text text-sm">Parties jouees: <strong>{user.progress.total_games}</strong></p>
+              <p className="status-text text-sm">Duree totale: <strong>{user.progress.total_duration_seconds}s</strong></p>
+            </div>
+          )}
+
+          {Array.isArray(user.rewards) && user.rewards.length > 0 && (
+            <div className="rounded-2xl border border-amber-800/20 bg-white/70 p-3">
+              <p className="font-semibold text-amber-950">Inventaire recompenses</p>
+              <ul className="mt-2 grid gap-1 text-sm">
+                {user.rewards.map((reward) => (
+                  <li key={reward.code}>
+                    <span className="status-text">{reward.label} ({reward.code}): </span>
+                    <strong>{reward.quantity}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <form className="mt-3 grid gap-2" onSubmit={sendInvites}>
             <p className="font-semibold">Inviter des amis a tester</p>
@@ -78,6 +153,25 @@ export default function ProfilePage() {
               Envoyer les invitations
             </button>
             {inviteStatus && <p className="status-text text-sm">{inviteStatus}</p>}
+            {invitePreviewLinks.length > 0 && (
+              <div className="rounded-2xl border border-amber-800/20 bg-white/70 p-3">
+                <p className="font-semibold text-amber-950">Liens de test (fallback dev)</p>
+                <ul className="mt-2 grid gap-1 text-sm">
+                  {invitePreviewLinks.map((item) => (
+                    <li key={item.inviteUrl}>
+                      <a
+                        className="text-emerald-800 underline"
+                        href={item.inviteUrl}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                      >
+                        {item.recipientEmail}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </form>
 
           <button onClick={logout} className="btn-ghost w-fit">

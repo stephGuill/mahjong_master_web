@@ -37,6 +37,26 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 - Demarrer API: npm run dev
 - Initialiser les donnees de base: executer backend/sql/schema.sql puis backend/sql/seed.sql
 
+#### Configuration email reelle (Gmail ou Brevo)
+
+- Ouvrir backend/.env
+- Pour Gmail SMTP:
+- SMTP_HOST=smtp.gmail.com
+- SMTP_PORT=587
+- SMTP_SECURE=false
+- SMTP_USER=ton_adresse_gmail
+- SMTP_PASS=mot_de_passe_application_google (16 caracteres)
+- MAIL_FROM=ton_adresse_gmail
+- Pour Brevo SMTP:
+- SMTP_HOST=smtp-relay.brevo.com
+- SMTP_PORT=587
+- SMTP_SECURE=false
+- SMTP_USER=ton_login_brevo
+- SMTP_PASS=ta_cle_smtp_brevo
+- MAIL_FROM=no-reply@ton-domaine
+- Pour forcer l'envoi reel (pas fallback local): INVITE_DEV_FALLBACK=false
+- Redemarrer l'API apres toute modification du fichier .env
+
 ### 2) Frontend
 
 - Copier frontend/.env.example en frontend/.env
@@ -133,5 +153,3 @@ Voir dossier docs/:
 - Ajouter le site dans Google Search Console
 - Soumettre `https://mahjong-master-web.netlify.app/sitemap.xml`
 - L'indexation peut prendre plusieurs jours (ce n'est jamais instantane)
-
-

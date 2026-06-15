@@ -131,7 +131,11 @@ export default function HomePage() {
                 "DB", "DB", "?", "TS",
                 "TS", "API", "API", "?"
               ].map((tile, idx) => (
-                <div key={`${tile}-${idx}`} className="core-tile">
+                <div
+                  key={`${tile}-${idx}`}
+                  className={`core-tile core-tile-reveal ${tile === "?" ? "core-tile-quiz" : "core-tile-standard"}`}
+                  style={{ "--tile-depth": idx % 3, "--tile-index": idx }}
+                >
                   {tile}
                 </div>
               ))}

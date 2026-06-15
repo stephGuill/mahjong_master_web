@@ -1,11 +1,13 @@
 # Cahier des charges (MVP)
 
 ## Objectifs
+
 - Proposer un jeu type Mahjong revisite avec tuiles quiz dev.
 - Permettre le jeu connecte (classement) et hors connexion (mode invite).
 - Assurer conformite RGPD et pages d'information legales.
 
 ## Fonctionnalites
+
 - Partie Mahjong simplifiee par paires.
 - Tuiles quiz: bonne reponse => joker double paire.
 - Systeme de niveaux et score.
@@ -14,6 +16,7 @@
 - FAQ et RGPD.
 
 ## Exigences techniques
+
 - Frontend: React + Tailwind + React Router.
 - Backend: Express, architecture MVC, JWT, CRUD questions.
 - Base de donnees: PostgreSQL.
@@ -21,6 +24,7 @@
 - Deploiement: Docker, Render ou AlwaysData.
 
 ## Criteres d'acceptation
+
 - Application utilisable sur mobile, tablette, desktop.
 - API securisee et fonctionnelle.
 - CRUD question operationnel (admin requis).
