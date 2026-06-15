@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/models/userModel.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 import pool, { query } from "../config/db.js";
 
 // Inventaire initial accorde a tout nouveau compte.

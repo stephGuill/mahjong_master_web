@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/routes/authRoutes.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Routes publiques d'authentification.
 import { Router } from "express";
 import { login, me, register, resendVerification, verifyEmail } from "../controllers/authController.js";

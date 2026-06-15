@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/controllers/inviteController.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { countRecentInvites, createFriendInvite, acceptFriendInvite, getInviteAdminList } from "../models/inviteModel.js";

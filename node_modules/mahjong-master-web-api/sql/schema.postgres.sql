@@ -1,3 +1,8 @@
+-- EXPLICATION FICHIER
+-- Chemin: backend/sql/schema.postgres.sql
+-- Role: Definit la structure ou les donnees SQL necessaires a l'application.
+-- Note: Les sections SQL sont annotees pour clarifier leur objectif.
+
 CREATE TABLE IF NOT EXISTS roles (
   id BIGSERIAL PRIMARY KEY,
   code VARCHAR(24) NOT NULL UNIQUE,

@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/controllers/leaderboardController.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Controleur de lecture du classement global.
 import { getTopScores, getWorldCupPlayerScores, getWorldCupTopScores } from "../models/gameModel.js";
 
