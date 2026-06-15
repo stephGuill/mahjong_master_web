@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/05-charte-graphique-logo.md - Document de reference pour le projet. -->
 # Charte graphique et logo
 
 ## Direction artistique

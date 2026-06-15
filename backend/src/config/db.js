@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/config/db.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Configuration de la connexion PostgreSQL partagee par tous les modeles.
 import pg from "pg";
 import dotenv from "dotenv";

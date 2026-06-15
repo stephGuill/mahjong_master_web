@@ -1,3 +1,8 @@
+# EXPLICATION FICHIER
+# Chemin: docker-compose.yml
+# Role: Configure le deploiement et l'execution de l'application.
+# Note: Cette configuration est commentee pour faciliter l'exploitation.
+
 version: "3.9"
 services:
   db:

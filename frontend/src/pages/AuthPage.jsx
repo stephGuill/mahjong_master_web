@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/AuthPage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Page d'authentification unifiee: connexion + inscription.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";

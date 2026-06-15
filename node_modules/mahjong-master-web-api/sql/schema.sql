@@ -68,6 +68,20 @@ CREATE TABLE IF NOT EXISTS games (
   CONSTRAINT fk_games_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS worldcup_registrations (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id INT NULL,
+  country_code VARCHAR(3) NOT NULL,
+  country_name VARCHAR(80) NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'web',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_worldcup_registrations_user_id (user_id),
+  KEY idx_worldcup_reg_country (country_code, updated_at),
+  CONSTRAINT fk_worldcup_registrations_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS user_progress (
   user_id INT NOT NULL,
   current_level INT NOT NULL DEFAULT 1,
@@ -129,6 +143,8 @@ CREATE TABLE IF NOT EXISTS friend_invites (
   recipient_email VARCHAR(120) NOT NULL,
   token_hash VARCHAR(255) NOT NULL,
   invite_message VARCHAR(240) NULL,
+  event_code VARCHAR(40) NULL,
+  event_country_code VARCHAR(3) NULL,
   expires_at DATETIME NOT NULL,
   accepted_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

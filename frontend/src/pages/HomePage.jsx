@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/HomePage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Page d'accueil type lobby: navigation, preview gameplay et apercu classement.
 // Le but est de donner une lecture rapide des modes de jeu et des raccourcis.
 import { Link } from "react-router-dom";
@@ -17,6 +23,39 @@ const ladderRows = [
 export default function HomePage() {
   return (
     <section className="home-shell stack-16">
+      <article className="worldcup-home-hero v2-appear">
+        <div className="worldcup-home-copy">
+          <p className="worldcup-kicker">Evenement live</p>
+          <h1 className="font-title text-4xl md:text-6xl" style={{ color: "#ffffff" }}>
+            Special Mondial de Foot
+          </h1>
+          <p className="text-sm md:text-base text-white/90">
+            Choisis un pays du Mondial, joue sous ses couleurs, invite des adversaires et vise le podium des nations.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/worldcup" className="btn-gold">Rejoindre l&apos;evenement</Link>
+            <Link to="/leaderboard?scope=worldcup" className="btn-ghost border-white/30 bg-white/15 text-white">
+              Voir le podium nations
+            </Link>
+          </div>
+        </div>
+
+        <div className="worldcup-home-scoreboard">
+          <div className="worldcup-home-scorecard">
+            <p className="worldcup-home-label">Mode</p>
+            <p className="worldcup-home-value">Mahjong x Coupe du Monde</p>
+          </div>
+          <div className="worldcup-home-scorecard">
+            <p className="worldcup-home-label">Defi</p>
+            <p className="worldcup-home-value">Podium special pays</p>
+          </div>
+          <div className="worldcup-home-scorecard">
+            <p className="worldcup-home-label">Récompenses</p>
+            <p className="worldcup-home-value">Gros, moyen, petit pack cadeaux</p>
+          </div>
+        </div>
+      </article>
+
       {/* Bloc hero qui presente l'identite visuelle et le positionnement du jeu. */}
       <article className="card hero-fixed v2-appear stack-16">
         <LogoMark />

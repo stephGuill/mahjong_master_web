@@ -1,6 +1,12 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/controllers/inviteController.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import { countRecentInvites, createFriendInvite, acceptFriendInvite } from "../models/inviteModel.js";
+import { countRecentInvites, createFriendInvite, acceptFriendInvite, getInviteAdminList } from "../models/inviteModel.js";
 import { findUserSnapshotById } from "../models/userModel.js";
 import { sendFriendInviteEmail } from "../services/mailService.js";
 
@@ -26,6 +32,24 @@ function normalizeEmails(input) {
   return source
     .map((email) => String(email || "").trim().toLowerCase())
     .filter((email) => email.length > 0);
+}
+
+function normalizeEventCode(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  return normalized || null;
+}
+
+function normalizeCountryCode(value) {
+  const normalized = String(value || "").trim().toUpperCase();
+  if (!normalized) {
+    return null;
+  }
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
+}
+
+function normalizeInviteStatus(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  return ["accepted", "pending"].includes(normalized) ? normalized : null;
 }
 
 function signInviteToken({ senderUserId, senderEmail, recipientEmail }) {
@@ -61,6 +85,8 @@ export async function sendInvites(req, res, next) {
     const rawRecipients = normalizeEmails(req.body?.recipients);
     const recipients = [...new Set(rawRecipients)].filter((email) => email !== req.user.email);
     const inviteMessage = String(req.body?.inviteMessage || "").slice(0, 240);
+    const eventCode = normalizeEventCode(req.body?.eventCode);
+    const eventCountryCode = normalizeCountryCode(req.body?.eventCountryCode);
 
     if (!recipients.length) {
       return res.status(400).json({ message: "Ajoute au moins un email destinataire different du tien" });
@@ -81,6 +107,10 @@ export async function sendInvites(req, res, next) {
       return res.status(429).json({
         message: "Limite d'invitations atteinte pour cette heure. Reessaie plus tard."
       });
+    }
+
+    if (eventCode === "worldcup" && !eventCountryCode) {
+      return res.status(400).json({ message: "Le pays du Mondial est requis pour cette invitation evenement." });
     }
 
     const appUrl = process.env.APP_URL || "http://localhost:5173";
@@ -106,7 +136,9 @@ export async function sendInvites(req, res, next) {
         recipientEmail,
         tokenHash,
         expiresAt,
-        inviteMessage
+        inviteMessage,
+        eventCode,
+        eventCountryCode
       });
 
       try {
@@ -114,14 +146,18 @@ export async function sendInvites(req, res, next) {
           to: recipientEmail,
           senderName,
           inviteUrl,
-          inviteMessage
+          inviteMessage,
+          eventCode,
+          eventCountryCode
         });
       } catch (mailError) {
         if (fallbackEnabled && isSmtpTransportError(mailError)) {
           previewLinks.push({
             recipientEmail,
             inviteUrl,
-            errorCode: mailError.code || "UNKNOWN"
+            errorCode: mailError.code || "UNKNOWN",
+            eventCode,
+            eventCountryCode
           });
           console.log("[invite-dev-fallback]", recipientEmail, inviteUrl, mailError.code || "UNKNOWN");
           continue;
@@ -135,13 +171,17 @@ export async function sendInvites(req, res, next) {
         message: "Invitations preparees en mode fallback dev (SMTP indisponible). Utilise les liens ci-dessous pour tester.",
         sent: recipients.length,
         fallback: true,
-        invitePreviewLinks: previewLinks
+        invitePreviewLinks: previewLinks,
+        eventCode,
+        eventCountryCode
       });
     }
 
     return res.status(201).json({
       message: "Invitations envoyees avec succes.",
-      sent: recipients.length
+      sent: recipients.length,
+      eventCode,
+      eventCountryCode
     });
   } catch (error) {
     if (error?.code === "EAUTH") {
@@ -195,8 +235,32 @@ export async function acceptInvite(req, res, next) {
     return res.json({
       message: "Invitation validee. Tu peux maintenant tester le jeu.",
       recipientEmail: payload.recipientEmail || null,
-      senderEmail: payload.senderEmail || null
+      senderEmail: payload.senderEmail || null,
+      eventCode: accepted.event_code || null,
+      eventCountryCode: accepted.event_country_code || null
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * Retourne les invitations filtrees pour la console admin.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<import('express').Response|void>}
+ */
+export async function getAdminInvites(req, res, next) {
+  try {
+    const rows = await getInviteAdminList({
+      eventCode: normalizeEventCode(req.query?.eventCode),
+      eventCountryCode: normalizeCountryCode(req.query?.eventCountryCode),
+      status: normalizeInviteStatus(req.query?.status),
+      limit: req.query?.limit ? Number(req.query.limit) : 100
+    });
+
+    return res.json(rows);
   } catch (error) {
     return next(error);
   }

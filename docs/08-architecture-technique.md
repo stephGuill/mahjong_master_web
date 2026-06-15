@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/08-architecture-technique.md - Document de reference pour le projet. -->
 # Architecture technique et plan du site
 
 ## Architecture applicative

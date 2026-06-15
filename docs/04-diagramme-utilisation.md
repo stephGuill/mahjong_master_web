@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/04-diagramme-utilisation.md - Document de reference pour le projet. -->
 # Diagramme d'utilisation
 
 ```mermaid

@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/14-fiche-memo-2pages.md - Document de reference pour le projet. -->
 # Fiche Memo - MAHJONG MASTER WEB (2 pages)
 
 ## Page 1 - Architecture + flux critiques

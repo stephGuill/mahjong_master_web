@@ -1,4 +1,10 @@
-﻿import dotenv from "dotenv";
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/tmp_check2.mjs
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
+import dotenv from "dotenv";
 dotenv.config();
 import pkg from "pg";
 const { Pool } = pkg;

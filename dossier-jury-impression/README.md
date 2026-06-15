@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: dossier-jury-impression/README.md - Document de reference pour le projet. -->
 # Dossier Jury Pret Impression
 
 Ce dossier contient un rapport long format pour soutenance, structure pour impression PDF, et assets associes.

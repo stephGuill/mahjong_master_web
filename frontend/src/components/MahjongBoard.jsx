@@ -1,8 +1,20 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/components/MahjongBoard.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Moteur principal du jeu Mahjong revisite: generation plateau, regles, quiz, aides et progression.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBoardLayout } from "../data/boardLayouts.js";
 import { getTuningProfile, PROFILE_OPTIONS } from "../data/gameTuning.js";
+import {
+  FEEL_MODE_BALANCE_TABLE,
+  FEEL_MODE_OPTIONS,
+  getStoredCalibrationOverrides
+} from "../data/gameplayCalibration.js";
 import { quizQuestions } from "../data/quizQuestions.js";
+import CountryFlag from "./CountryFlag.jsx";
 import { apiFetch } from "../services/api.js";
 
 const devTiles = ["JS", "RE", "ND", "TS", "DB", "API", "CSS", "GIT"];
@@ -446,45 +458,91 @@ function pickQuestion(level) {
   return source[Math.floor(Math.random() * source.length)];
 }
 
-function pickQuestionWithoutRepeat(level, usedIds) {
-  // Banque de questions adaptee au niveau: <= niveau courant.
-  const pool = quizQuestions.filter((q) => q.level <= level);
-  const source = pool.length ? pool : quizQuestions;
+function getQuestionTheme(questionEntry) {
+  const text = `${questionEntry.question} ${questionEntry.explanation}`.toLowerCase();
 
-  // Etape 1: essayer d'eviter les questions recemment jouees.
+  if (/react|hook|component|rerender|context|usememo|useref|usestate|useeffect/.test(text)) return "react";
+  if (/sql|postgres|table|index|join|transaction|query|database|base de donnees/.test(text)) return "sql";
+  if (/http|api|rest|endpoint|jwt|token|cors|header|status|requete/.test(text)) return "api";
+  if (/html|css|balise|selecteur|dom|accessibilite|frontend/.test(text)) return "web";
+  if (/git|branch|commit|merge|pull|push|repository|depot/.test(text)) return "git";
+  if (/securite|xss|injection|mfa|privilege|authent|secret|zero trust/.test(text)) return "security";
+  if (/docker|ci|cd|deploiement|canary|blue-green|autoscaling|infra|orchestrateur/.test(text)) return "devops";
+  if (/latence|p95|cache|performance|bundle|lazy|slo|sli|error budget/.test(text)) return "performance";
+  if (/test|e2e|unitaire|integration|post-mortem|incident|observabilite|trace|logs/.test(text)) return "quality";
+
+  return "general";
+}
+
+function getThemeTargetsForLevel(level) {
+  if (level <= 2) return ["web", "react", "git", "general"];
+  if (level <= 4) return ["api", "sql", "react", "web"];
+  if (level <= 6) return ["sql", "api", "security", "quality"];
+  if (level <= 8) return ["devops", "performance", "quality", "security"];
+  return ["security", "performance", "devops", "quality"];
+}
+
+function buildQuestionPoolForLevel(level) {
+  if (level <= 2) {
+    return quizQuestions.filter((q) => q.level >= 1 && q.level <= 3);
+  }
+
+  if (level <= 4) {
+    return quizQuestions.filter((q) => q.level >= 2 && q.level <= 5);
+  }
+
+  if (level <= 6) {
+    return quizQuestions.filter((q) => q.level >= 4 && q.level <= 7);
+  }
+
+  if (level <= 8) {
+    return quizQuestions.filter((q) => q.level >= 6 && q.level <= 9);
+  }
+
+  return quizQuestions.filter((q) => q.level >= 8 && q.level <= 10);
+}
+
+function pushLimitedSet(setRef, value, maxSize) {
+  setRef.add(value);
+  if (setRef.size <= maxSize) {
+    return;
+  }
+
+  const items = Array.from(setRef);
+  items.shift();
+  setRef.clear();
+  items.forEach((item) => setRef.add(item));
+}
+
+function pickQuestionWithoutRepeat(level, usedIds, usedThemes) {
+  const scopedPool = buildQuestionPoolForLevel(level);
+  const source = scopedPool.length ? scopedPool : quizQuestions;
   const freshPool = source.filter((q) => !usedIds.has(q.id));
-  if (freshPool.length > 0) {
-    const selected = freshPool[Math.floor(Math.random() * freshPool.length)];
-    usedIds.add(selected.id);
-    
-    // Maintenir un historique limité: garder seulement les 8 plus recentes.
-    if (usedIds.size > 8) {
-      // Convertir en array, supprimer la plus ancienne, reconstruire le Set.
-      const ids = Array.from(usedIds);
-      ids.shift();
-      usedIds.clear();
-      ids.forEach((id) => usedIds.add(id));
-    }
-    
-    return selected;
-  }
+  const targets = getThemeTargetsForLevel(level);
+  const lastThemes = usedThemes.slice(-2);
 
-  // Etape 2: si toutes les questions ont été jouées récemment, retirer la plus vieille.
-  const oldestId = usedIds.values().next().value;
-  if (oldestId !== undefined) {
-    usedIds.delete(oldestId);
-  }
+  const thematicFresh = freshPool.filter((entry) => targets.includes(getQuestionTheme(entry)));
+  const thematicNoRepeat = thematicFresh.filter((entry) => !lastThemes.includes(getQuestionTheme(entry)));
+  const genericNoRepeat = freshPool.filter((entry) => !lastThemes.includes(getQuestionTheme(entry)));
 
-  // Retenter la selection avec la plus vieille question maintenant oubliée.
-  const retryPool = source.filter((q) => !usedIds.has(q.id));
-  const selected = retryPool[Math.floor(Math.random() * retryPool.length)] || source[0];
-  usedIds.add(selected.id);
-  
-  if (usedIds.size > 8) {
-    const ids = Array.from(usedIds);
-    ids.shift();
-    usedIds.clear();
-    ids.forEach((id) => usedIds.add(id));
+  const candidatePool =
+    thematicNoRepeat.length
+      ? thematicNoRepeat
+      : thematicFresh.length
+        ? thematicFresh
+        : genericNoRepeat.length
+          ? genericNoRepeat
+          : freshPool.length
+            ? freshPool
+            : source;
+
+  const selected = candidatePool[Math.floor(Math.random() * candidatePool.length)] || source[0];
+  const theme = getQuestionTheme(selected);
+
+  pushLimitedSet(usedIds, selected.id, 12);
+  usedThemes.push(theme);
+  if (usedThemes.length > 6) {
+    usedThemes.shift();
   }
 
   return selected;
@@ -628,13 +686,121 @@ function getInitialPlayState() {
 }
 
 /**
+ * Cree les stats runtime d'un niveau pour combos, erreurs et bonus.
+ * @returns {{ matches:number, mismatches:number, blockedClicks:number, quizWrong:number, aidsUsed:number }}
+ */
+function createLevelRuntimeStats() {
+  return {
+    matches: 0,
+    mismatches: 0,
+    blockedClicks: 0,
+    quizWrong: 0,
+    aidsUsed: 0
+  };
+}
+
+function getGamePhase(level) {
+  if (level <= 4) return "early";
+  if (level <= 9) return "mid";
+  return "late";
+}
+
+function getDifficultyIndicator(level, profileId, feelMode) {
+  const safeLevel = Math.max(1, Math.floor(level));
+  const baseStars = safeLevel <= 2 ? 1 : safeLevel <= 4 ? 2 : safeLevel <= 6 ? 3 : safeLevel <= 8 ? 4 : 5;
+
+  const profileOffset = profileId === "casual" ? -1 : profileId === "hardcore" ? 1 : 0;
+  const feelOffset = feelMode === "pro" ? 1 : feelMode === "zen" ? -1 : 0;
+  const stars = Math.max(1, Math.min(5, baseStars + profileOffset + feelOffset));
+
+  const labels = {
+    1: "Tres doux",
+    2: "Accessible",
+    3: "Intermediaire",
+    4: "Soutenu",
+    5: "Expert"
+  };
+
+  return {
+    stars,
+    label: labels[stars] || "Intermediaire",
+    starsText: `${"★".repeat(stars)}${"☆".repeat(5 - stars)}`,
+    levelProgress: Math.min(100, Math.max(10, Math.round((safeLevel / 10) * 100)))
+  };
+}
+
+function getProfileCalibrationScale(profileId) {
+  if (profileId === "casual") {
+    return {
+      comboThresholdOffset: -1,
+      comboBoostScale: 1.06,
+      errorPenaltyScale: 0.86,
+      aidLockOffset: -1,
+      perfTimeScale: 1.12,
+      perfErrorsOffset: 1,
+      perfAidsOffset: 1,
+      bonusScale: 1.08,
+      bonusCapScale: 1.1
+    };
+  }
+
+  if (profileId === "hardcore") {
+    return {
+      comboThresholdOffset: 1,
+      comboBoostScale: 0.9,
+      errorPenaltyScale: 1.18,
+      aidLockOffset: 0,
+      perfTimeScale: 0.9,
+      perfErrorsOffset: -1,
+      perfAidsOffset: -1,
+      bonusScale: 0.94,
+      bonusCapScale: 0.95
+    };
+  }
+
+  return {
+    comboThresholdOffset: 0,
+    comboBoostScale: 1,
+    errorPenaltyScale: 1,
+    aidLockOffset: 0,
+    perfTimeScale: 1,
+    perfErrorsOffset: 0,
+    perfAidsOffset: 0,
+    bonusScale: 1,
+    bonusCapScale: 1
+  };
+}
+
+function buildBalanceForPhase(base, profileId) {
+  const scale = getProfileCalibrationScale(profileId);
+
+  return {
+    comboThreshold: Math.max(2, Math.min(7, base.comboThreshold + scale.comboThresholdOffset)),
+    comboBoostStep: Math.max(6, Math.round(base.comboBoostStep * scale.comboBoostScale)),
+    comboBoostCap: Math.max(42, Math.round(base.comboBoostCap * scale.comboBoostScale)),
+    errorPenaltySeconds: Math.max(5, Math.round(base.errorPenaltySeconds * scale.errorPenaltyScale)),
+    aidLockTurns: Math.max(1, Math.min(3, base.aidLockTurns + scale.aidLockOffset)),
+    performanceMaxSeconds: Math.max(110, Math.round(base.performanceMaxSeconds * scale.perfTimeScale)),
+    performanceMaxErrors: Math.max(1, Math.min(4, base.performanceMaxErrors + scale.perfErrorsOffset)),
+    performanceMaxAids: Math.max(0, Math.min(4, base.performanceMaxAids + scale.perfAidsOffset)),
+    bonusBase: Math.max(90, Math.round(base.bonusBase * scale.bonusScale)),
+    bonusPerCombo: Math.max(8, Math.round(base.bonusPerCombo * scale.bonusScale)),
+    bonusCap: Math.max(160, Math.round(base.bonusCap * scale.bonusCapScale))
+  };
+}
+
+/**
  * Composant principal du plateau Mahjong interactif.
  * @returns {JSX.Element}
  */
-export default function MahjongBoard() {
+export default function MahjongBoard({ gameMode = "online", theme = "classic", country = null, themeVars = undefined }) {
   // Etats de partie: progression, score, aides, historique et UI contextuelle.
   const initialPlayState = getInitialPlayState();
+  const isWorldCupMode = theme === "worldcup" || String(gameMode).startsWith("wc_");
+  const bestLocalStorageKey = isWorldCupMode ? "mmw_best_local_worldcup" : "mmw_best_local";
   const [profileId, setProfileId] = useState(() => localStorage.getItem("mmw_tuning_profile") || "standard");
+  const [feelMode, setFeelMode] = useState(() => localStorage.getItem("mmw_feel_mode") || "balanced");
+  const [calibrationOverrides, setCalibrationOverrides] = useState(() => getStoredCalibrationOverrides());
   const activeTuning = useMemo(() => getTuningProfile(profileId), [profileId]);
   const [level, setLevel] = useState(() => initialPlayState.level);
   const [tiles, setTiles] = useState(() => {
@@ -651,20 +817,69 @@ export default function MahjongBoard() {
   const [history, setHistory] = useState([]);
   const [hintedIds, setHintedIds] = useState([]);
   const [quizRewardIndex, setQuizRewardIndex] = useState(0);
-  const [message, setMessage] = useState("Trouve les paires pour vider la map.");
+  const [message, setMessage] = useState(
+    isWorldCupMode
+      ? `Mode Mondial actif: joue pour ${country?.name || "ton pays"} et grimpe au podium des nations.`
+      : "Trouve les paires pour vider la map."
+  );
   const [quiz, setQuiz] = useState(null);
   const [syncMessage, setSyncMessage] = useState("");
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSubmittedLevel, setLastSubmittedLevel] = useState(0);
   const [levelPulse, setLevelPulse] = useState(false);
+  const [comboCount, setComboCount] = useState(0);
+  const [bestCombo, setBestCombo] = useState(0);
+  const [errorStreak, setErrorStreak] = useState(0);
+  const [lockedAidTurns, setLockedAidTurns] = useState(0);
+  const [levelPenaltySeconds, setLevelPenaltySeconds] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [dangerFlash, setDangerFlash] = useState(false);
+  const [lastLevelAward, setLastLevelAward] = useState(null);
+  const [levelTransitionLabel, setLevelTransitionLabel] = useState("");
+  const [focusMapMode, setFocusMapMode] = useState(true);
   const autoShuffleRef = useRef(false);
   const orphanResolvedRef = useRef(false);
   const endgameRescueRef = useRef(false);
   const askedQuestionIdsRef = useRef(new Set());
-  const levelStartRef = useRef(Date.now());
+  const askedQuestionThemesRef = useRef([]);
+  const levelStatsRef = useRef(createLevelRuntimeStats());
+  const audioContextRef = useRef(null);
+  const victoryCelebratedLevelRef = useRef(0);
+  const levelStartRef = useRef(null);
+  const timerStartedRef = useRef(false);
   const levelSyncPromiseRef = useRef(null);
   const boardScrollRef = useRef(null);
   const [tileSizePx, setTileSizePx] = useState(36);
+  const phaseName = getGamePhase(level);
+  const difficultyIndicator = useMemo(
+    () => getDifficultyIndicator(level, profileId, feelMode),
+    [level, profileId, feelMode]
+  );
+  const calibrationByPhase = useMemo(() => {
+    const modeTable = FEEL_MODE_BALANCE_TABLE[feelMode] || FEEL_MODE_BALANCE_TABLE.balanced;
+    const modeOverrides = feelMode === "pro" ? null : calibrationOverrides?.[feelMode];
+
+    function mergePhase(phaseNameKey) {
+      const base = modeTable[phaseNameKey];
+      const phaseOverride = modeOverrides?.[phaseNameKey];
+      if (!phaseOverride) return base;
+      return { ...base, ...phaseOverride };
+    }
+
+    return {
+      early: buildBalanceForPhase(mergePhase("early"), profileId),
+      mid: buildBalanceForPhase(mergePhase("mid"), profileId),
+      late: buildBalanceForPhase(mergePhase("late"), profileId)
+    };
+  }, [calibrationOverrides, feelMode, profileId]);
+  const gameplayBalance = calibrationByPhase[phaseName] || calibrationByPhase.mid;
+  const feelLabel = FEEL_MODE_OPTIONS.find((item) => item.id === feelMode)?.label || "Equilibre";
+  const comboMeterCap = 10;
+  const comboMeterPercent = Math.min((comboCount / comboMeterCap) * 100, 100);
+  const streakToPenaltyPercent = Math.min((errorStreak / 3) * 100, 100);
+  const penaltyClockText = levelPenaltySeconds > 0 ? `+${levelPenaltySeconds}s` : "Aucune";
+  const isMilestoneLevel = level > 0 && level % 5 === 0;
+  const isBossClearLevel = level === 10;
 
   const remainingNormal = useMemo(
     () => tiles.filter((tile) => tile.type === "normal" && !tile.removed).length,
@@ -722,7 +937,7 @@ export default function MahjongBoard() {
       const availableWidth = Math.max(0, boardHost.clientWidth - 16);
       const gap = window.matchMedia("(min-width: 640px)").matches ? 6 : 3;
       const raw = Math.floor((availableWidth - gap * (columnCount - 1)) / columnCount);
-      const next = Math.max(18, Math.min(64, raw));
+      const next = Math.max(24, Math.min(64, raw));
       setTileSizePx(next);
     }
 
@@ -744,7 +959,7 @@ export default function MahjongBoard() {
     };
   }, [columnCount]);
 
-  const bestLocalScore = Number(localStorage.getItem("mmw_best_local") || 0);
+  const bestLocalScore = Number(localStorage.getItem(bestLocalStorageKey) || 0);
   const profileLabel =
     PROFILE_OPTIONS.find((profile) => profile.id === profileId)?.label || "Standard";
   const profileThemeClass = `profile-pill profile-pill-${profileId}`;
@@ -752,6 +967,37 @@ export default function MahjongBoard() {
   useEffect(() => {
     localStorage.setItem("mmw_tuning_profile", profileId);
   }, [profileId]);
+
+  useEffect(() => {
+    localStorage.setItem("mmw_feel_mode", feelMode);
+  }, [feelMode]);
+
+  useEffect(() => {
+    function refreshCalibrationOverrides() {
+      setCalibrationOverrides(getStoredCalibrationOverrides());
+    }
+
+    window.addEventListener("mmw-calibration-updated", refreshCalibrationOverrides);
+    window.addEventListener("storage", refreshCalibrationOverrides);
+    return () => {
+      window.removeEventListener("mmw-calibration-updated", refreshCalibrationOverrides);
+      window.removeEventListener("storage", refreshCalibrationOverrides);
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!timerStartedRef.current || !levelStartRef.current) {
+        setElapsedSeconds(levelPenaltySeconds);
+        return;
+      }
+
+      const baseElapsed = Math.max(1, Math.floor((Date.now() - levelStartRef.current) / 1000));
+      setElapsedSeconds(baseElapsed + levelPenaltySeconds);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [levelPenaltySeconds]);
 
   useEffect(() => {
     const userId = getCurrentUserId();
@@ -782,11 +1028,22 @@ export default function MahjongBoard() {
 
   useEffect(() => {
     // Reset des marqueurs a chaque niveau.
-    levelStartRef.current = Date.now();
+    levelStartRef.current = null;
+    timerStartedRef.current = false;
     autoShuffleRef.current = false;
     orphanResolvedRef.current = false;
     endgameRescueRef.current = false;
     askedQuestionIdsRef.current.clear();
+    askedQuestionThemesRef.current = [];
+    levelStatsRef.current = createLevelRuntimeStats();
+    setComboCount(0);
+    setBestCombo(0);
+    setErrorStreak(0);
+    setLockedAidTurns(0);
+    setLevelPenaltySeconds(0);
+    setElapsedSeconds(0);
+    setDangerFlash(false);
+    setLastLevelAward(null);
     setLevelPulse(true);
 
     const timer = setTimeout(() => setLevelPulse(false), 1200);
@@ -854,6 +1111,19 @@ export default function MahjongBoard() {
   }, [isDeadlocked, remainingNormal, tiles]);
 
   useEffect(() => {
+    if (remainingNormal !== 0) {
+      return;
+    }
+
+    if (victoryCelebratedLevelRef.current === level) {
+      return;
+    }
+
+    victoryCelebratedLevelRef.current = level;
+    playLevelUpFanfare({ milestone: level % 5 === 0, boss: level === 10 });
+  }, [remainingNormal, level]);
+
+  useEffect(() => {
     if (remainingNormal !== 0 || lastSubmittedLevel === level) {
       return undefined;
     }
@@ -877,6 +1147,7 @@ export default function MahjongBoard() {
     level,
     remainingNormal,
     score,
+    levelPenaltySeconds,
     jokerPairs,
     shuffleTokens,
     intuitionTokens,
@@ -898,15 +1169,19 @@ export default function MahjongBoard() {
     setIsSyncing(true);
 
     try {
+      const baseElapsed =
+        timerStartedRef.current && levelStartRef.current
+          ? Math.max(1, Math.floor((Date.now() - levelStartRef.current) / 1000))
+          : 0;
       const elapsedSeconds = Math.max(
         1,
-        Math.floor((Date.now() - levelStartRef.current) / 1000)
+        baseElapsed + levelPenaltySeconds
       );
 
       await apiFetch("/games", {
         method: "POST",
         body: JSON.stringify({
-          mode: "online",
+          mode: gameMode,
           levelReached: level,
           score,
           durationSeconds: elapsedSeconds,
@@ -962,8 +1237,35 @@ export default function MahjongBoard() {
       }
     }
 
+    const levelStats = levelStatsRef.current;
+    const totalErrors = levelStats.mismatches + levelStats.quizWrong + levelStats.blockedClicks;
+    const fastAndClean =
+      elapsedSeconds <= gameplayBalance.performanceMaxSeconds &&
+      totalErrors <= gameplayBalance.performanceMaxErrors &&
+      levelStats.aidsUsed <= gameplayBalance.performanceMaxAids;
+
+    if (fastAndClean) {
+      const comboBonus = Math.min(
+        gameplayBalance.bonusBase + Math.min(bestCombo, 10) * gameplayBalance.bonusPerCombo,
+        gameplayBalance.bonusCap
+      );
+      setScore((prev) => {
+        const next = prev + comboBonus;
+        persistBest(next);
+        return next;
+      });
+      setJokerPairs((prev) => prev + 1);
+      setLastLevelAward(`Recompense performance: +${comboBonus} pts et +1 joker (rapidite + precision).`);
+    } else {
+      setLastLevelAward(null);
+    }
+
     const nextLevel = level + 1;
     const reward = getLevelRewardBundle(nextLevel, activeTuning);
+
+    setLevelTransitionLabel(`Niveau ${nextLevel} debloque`);
+    setTimeout(() => setLevelTransitionLabel(""), 1700);
+    playLevelUpFanfare();
 
     setLevel(nextLevel);
     setTiles(createLevelTiles(nextLevel, activeTuning));
@@ -996,19 +1298,179 @@ export default function MahjongBoard() {
   }
 
   function persistBest(nextScore) {
-    const best = Number(localStorage.getItem("mmw_best_local") || 0);
+    const best = Number(localStorage.getItem(bestLocalStorageKey) || 0);
     if (nextScore > best) {
-      localStorage.setItem("mmw_best_local", String(nextScore));
+      localStorage.setItem(bestLocalStorageKey, String(nextScore));
     }
+  }
+
+  function playTileClack(intensity = 1) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!audioContextRef.current) {
+        audioContextRef.current = new AudioCtx();
+      }
+
+      const ctx = audioContextRef.current;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(460 + intensity * 60, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.04, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    } catch {
+      // Son non critique: on ignore silencieusement en cas de blocage navigateur.
+    }
+  }
+
+  function playLevelUpFanfare({ milestone = false, boss = false } = {}) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!audioContextRef.current) {
+        audioContextRef.current = new AudioCtx();
+      }
+
+      const ctx = audioContextRef.current;
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+
+      const peakGain = boss ? 0.13 : milestone ? 0.11 : 0.085;
+      const totalDuration = boss ? 2.7 : milestone ? 2.4 : 2.05;
+
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(peakGain, now + 0.04);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + totalDuration);
+      master.connect(ctx.destination);
+
+      const notes = boss
+        ? [392, 523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093]
+        : milestone
+        ? [523.25, 659.25, 783.99, 1046.5, 1174.66, 1318.51, 1567.98]
+        : [523.25, 659.25, 783.99, 1046.5, 987.77, 1174.66];
+      notes.forEach((frequency, index) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const noteTime = now + index * (boss ? 0.13 : milestone ? 0.145 : 0.17);
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(frequency, noteTime);
+        gain.gain.setValueAtTime(0.0001, noteTime);
+        gain.gain.exponentialRampToValueAtTime(boss ? 0.5 : milestone ? 0.46 : 0.4, noteTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + (boss ? 0.4 : milestone ? 0.34 : 0.3));
+
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(noteTime);
+        osc.stop(noteTime + (boss ? 0.46 : milestone ? 0.4 : 0.34));
+      });
+
+      const shimmer = ctx.createOscillator();
+      const shimmerGain = ctx.createGain();
+      shimmer.type = "sine";
+      shimmer.frequency.setValueAtTime(boss ? 1567.98 : milestone ? 1396.91 : 1318.5, now + 0.12);
+      shimmer.frequency.exponentialRampToValueAtTime(boss ? 2637.02 : milestone ? 1975.53 : 1760, now + (boss ? 1.9 : milestone ? 1.35 : 1.12));
+      shimmerGain.gain.setValueAtTime(0.0001, now + 0.08);
+      shimmerGain.gain.exponentialRampToValueAtTime(boss ? 0.22 : milestone ? 0.18 : 0.14, now + 0.28);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + (boss ? 2.4 : milestone ? 1.9 : 1.6));
+      shimmer.connect(shimmerGain);
+      shimmerGain.connect(master);
+      shimmer.start(now + 0.08);
+      shimmer.stop(now + (boss ? 2.45 : milestone ? 1.95 : 1.65));
+
+      const impact = ctx.createOscillator();
+      const impactGain = ctx.createGain();
+      impact.type = "sine";
+      impact.frequency.setValueAtTime(190, now);
+      impact.frequency.exponentialRampToValueAtTime(82, now + 0.16);
+      impactGain.gain.setValueAtTime(0.0001, now);
+      impactGain.gain.exponentialRampToValueAtTime(boss ? 0.34 : milestone ? 0.28 : 0.2, now + 0.015);
+      impactGain.gain.exponentialRampToValueAtTime(0.0001, now + (boss ? 0.4 : milestone ? 0.32 : 0.24));
+      impact.connect(impactGain);
+      impactGain.connect(master);
+      impact.start(now);
+      impact.stop(now + (boss ? 0.42 : milestone ? 0.34 : 0.26));
+
+      const tail = ctx.createOscillator();
+      const tailGain = ctx.createGain();
+      tail.type = "triangle";
+      tail.frequency.setValueAtTime(698.46, now + (boss ? 1.2 : milestone ? 1.05 : 1.1));
+      tail.frequency.exponentialRampToValueAtTime(boss ? 1396.91 : milestone ? 1174.66 : 987.77, now + (boss ? 2.45 : milestone ? 2.05 : 1.85));
+      tailGain.gain.setValueAtTime(0.0001, now + (boss ? 1.16 : milestone ? 1.02 : 1.08));
+      tailGain.gain.exponentialRampToValueAtTime(boss ? 0.28 : milestone ? 0.22 : 0.16, now + (boss ? 1.34 : milestone ? 1.2 : 1.24));
+      tailGain.gain.exponentialRampToValueAtTime(0.0001, now + (boss ? 2.66 : milestone ? 2.28 : 1.98));
+      tail.connect(tailGain);
+      tailGain.connect(master);
+      tail.start(now + (boss ? 1.16 : milestone ? 1.02 : 1.08));
+      tail.stop(now + (boss ? 2.7 : milestone ? 2.32 : 2.02));
+    } catch {
+      // Son non critique: on ignore silencieusement en cas de blocage navigateur.
+    }
+  }
+
+  function consumeLockedAidTurn() {
+    setLockedAidTurns((prev) => Math.max(prev - 1, 0));
+  }
+
+  function registerError(messageText, kind = "mismatch") {
+    if (kind === "blocked") {
+      levelStatsRef.current.blockedClicks += 1;
+    } else if (kind === "quiz") {
+      levelStatsRef.current.quizWrong += 1;
+    } else {
+      levelStatsRef.current.mismatches += 1;
+    }
+
+    setComboCount(0);
+    setErrorStreak((prev) => {
+      const next = prev + 1;
+
+      if (next >= 3) {
+        setDangerFlash(true);
+        setTimeout(() => setDangerFlash(false), 900);
+        setLevelPenaltySeconds((penalty) => penalty + gameplayBalance.errorPenaltySeconds);
+        setLockedAidTurns((turns) => Math.max(turns, gameplayBalance.aidLockTurns));
+        setMessage(
+          `${messageText} Serie de 3 erreurs: +${gameplayBalance.errorPenaltySeconds}s de penalite et aides bloquees pendant ${gameplayBalance.aidLockTurns} tour(s).`
+        );
+        return 0;
+      }
+
+      setMessage(messageText);
+      return next;
+    });
   }
 
   function resolveMatch(a, b) {
     // Validation de paire: gain score si egalite, penalite sinon.
     if (a.value === b.value) {
       pushHistorySnapshot();
-      const nextScore = score + activeTuning.matchScoreGain(level);
+      levelStatsRef.current.matches += 1;
+      const nextCombo = comboCount + 1;
+      const comboBoost =
+        nextCombo >= gameplayBalance.comboThreshold
+          ? Math.min(nextCombo * gameplayBalance.comboBoostStep, gameplayBalance.comboBoostCap)
+          : 0;
+      const nextScore = score + activeTuning.matchScoreGain(level) + comboBoost;
       setScore(nextScore);
       persistBest(nextScore);
+      setComboCount(nextCombo);
+      setBestCombo((prev) => Math.max(prev, nextCombo));
+      setErrorStreak(0);
       setTiles((prev) =>
         removeFinalNormalOrphan(
           prev.map((tile) =>
@@ -1016,28 +1478,40 @@ export default function MahjongBoard() {
           )
         )
       );
-      setMessage("Bonne paire !");
+      playTileClack(nextCombo >= gameplayBalance.comboThreshold ? 1.35 : 1);
+      if (lockedAidTurns > 0) {
+        consumeLockedAidTurn();
+      }
+      setMessage(nextCombo >= gameplayBalance.comboThreshold ? `Combo x${nextCombo} !` : "Bonne paire !");
     } else {
       const mismatchPenalty = activeTuning.mismatchPenalty(level);
       setScore((prev) => Math.max(prev - mismatchPenalty, 0));
-      setMessage("Pas la meme tuile, reessaie.");
+      registerError("Pas la meme tuile, reessaie.", "mismatch");
+      if (lockedAidTurns > 0) {
+        consumeLockedAidTurn();
+      }
     }
     setSelected([]);
   }
 
   function handleTileClick(tile) {
     // Gestion clic tuile: verification liberte, quiz, selection, puis tentative de paire.
+    if (!timerStartedRef.current) {
+      timerStartedRef.current = true;
+      levelStartRef.current = Date.now();
+    }
+
     if (quiz || selected.find((item) => item.id === tile.id) || tile.removed) return;
 
     const free = isTileFree(tile, tiles);
     if (!free) {
-      setMessage("Tuile bloquee: elle doit etre libre sur un cote et sans tuile au-dessus.");
+      registerError("Tuile bloquee: elle doit etre libre sur un cote et sans tuile au-dessus.", "blocked");
       return;
     }
 
     if (tile.type === "quiz") {
       pushHistorySnapshot();
-      const nextQuestion = pickQuestionWithoutRepeat(level, askedQuestionIdsRef.current);
+      const nextQuestion = pickQuestionWithoutRepeat(level, askedQuestionIdsRef.current, askedQuestionThemesRef.current);
       askedQuestionIdsRef.current.add(nextQuestion.id);
       setQuiz(nextQuestion);
       setTiles((prev) =>
@@ -1076,13 +1550,18 @@ export default function MahjongBoard() {
       }
 
       setQuizRewardIndex((prev) => prev + 1);
+      setErrorStreak(0);
+      if (lockedAidTurns > 0) {
+        consumeLockedAidTurn();
+      }
       setMessage(`Bonne reponse ! Gain: ${reward}.`);
     } else {
       const wrongQuizPenalty = activeTuning.wrongQuizPenalty(level);
       setScore((prev) => Math.max(prev - wrongQuizPenalty, 0));
-      setMessage(
-        `Mauvaise reponse. Bonne reponse: ${quiz.options[quiz.answerIndex]}. ${quiz.explanation}`
-      );
+      registerError(`Mauvaise reponse. Bonne reponse: ${quiz.options[quiz.answerIndex]}. ${quiz.explanation}`, "quiz");
+      if (lockedAidTurns > 0) {
+        consumeLockedAidTurn();
+      }
     }
 
     setQuiz(null);
@@ -1090,6 +1569,11 @@ export default function MahjongBoard() {
 
   function useJoker() {
     // Retire automatiquement une paire libre (consomme un joker).
+    if (lockedAidTurns > 0) {
+      setMessage(`Aides verrouillees encore ${lockedAidTurns} tour(s) apres la serie d'erreurs.`);
+      return;
+    }
+
     if (!jokerPairs) return;
 
     const map = new Map();
@@ -1115,6 +1599,7 @@ export default function MahjongBoard() {
     setScore(nextScore);
     persistBest(nextScore);
     setJokerPairs((prev) => prev - 1);
+    levelStatsRef.current.aidsUsed += 1;
     setTiles((prev) =>
       removeFinalNormalOrphan(
         prev.map((tile) =>
@@ -1127,6 +1612,11 @@ export default function MahjongBoard() {
 
   function reshuffleBoard(auto = false) {
     // Reattribue les valeurs des tuiles restantes pour recreer des combinaisons jouables.
+    if (!auto && lockedAidTurns > 0) {
+      setMessage(`Melange verrouille encore ${lockedAidTurns} tour(s) apres la serie d'erreurs.`);
+      return;
+    }
+
     const hasEmergencyShuffle = isDeadlocked && shuffleTokens === 0;
 
     if (!shuffleTokens && !hasEmergencyShuffle) {
@@ -1161,6 +1651,9 @@ export default function MahjongBoard() {
 
     if (!hasEmergencyShuffle) {
       setShuffleTokens((prev) => prev - 1);
+      if (!auto) {
+        levelStatsRef.current.aidsUsed += 1;
+      }
     }
 
     setSelected([]);
@@ -1176,6 +1669,11 @@ export default function MahjongBoard() {
 
   function useIntuition() {
     // Surligne temporairement une paire libre disponible.
+    if (lockedAidTurns > 0) {
+      setMessage(`Intuition verrouillee encore ${lockedAidTurns} tour(s) apres la serie d'erreurs.`);
+      return;
+    }
+
     if (!intuitionTokens) {
       setMessage("Plus d'intuition disponible pour le moment.");
       return;
@@ -1199,12 +1697,18 @@ export default function MahjongBoard() {
     }
 
     setIntuitionTokens((prev) => prev - 1);
+    levelStatsRef.current.aidsUsed += 1;
     setHintedIds([pair[0].id, pair[1].id]);
     setMessage("Intuition activee: une paire jouable est surlignee.");
   }
 
   function undoLastMove() {
     // Restaure le dernier snapshot de partie si disponible.
+    if (lockedAidTurns > 0) {
+      setMessage(`Reprise verrouillee encore ${lockedAidTurns} tour(s) apres la serie d'erreurs.`);
+      return;
+    }
+
     if (!undoTokens) {
       setMessage("Plus de reprise disponible pour ce niveau.");
       return;
@@ -1222,6 +1726,7 @@ export default function MahjongBoard() {
     setShuffleTokens(previous.shuffleTokens);
     setIntuitionTokens(previous.intuitionTokens);
     setUndoTokens(Math.max(previous.undoTokens - 1, 0));
+    levelStatsRef.current.aidsUsed += 1;
     setSelected([]);
     setHintedIds([]);
     orphanResolvedRef.current = false;
@@ -1249,23 +1754,67 @@ export default function MahjongBoard() {
     setQuiz(null);
     setSyncMessage("");
     setLastSubmittedLevel(0);
-    setMessage(`Profil ${nextProfile} active: nouvelle partie initialisee.`);
+    setComboCount(0);
+    setBestCombo(0);
+    setErrorStreak(0);
+    setLockedAidTurns(0);
+    setLevelPenaltySeconds(0);
+    setElapsedSeconds(0);
+    setLastLevelAward(null);
+    levelStatsRef.current = createLevelRuntimeStats();
+    setMessage(
+      isWorldCupMode
+        ? `Profil ${nextProfile} active: nouvelle partie Mondial initialisee.`
+        : `Profil ${nextProfile} active: nouvelle partie initialisee.`
+    );
+  }
+
+  function handleFeelModeChange(event) {
+    const nextFeelMode = event.target.value;
+    setFeelMode(nextFeelMode);
+    if (nextFeelMode === "pro") {
+      setMessage("Sensation Pro activee: calibrage verrouille, uniquement la performance pure compte.");
+      return;
+    }
+    setMessage(`Sensation ${FEEL_MODE_OPTIONS.find((item) => item.id === nextFeelMode)?.label || "Equilibre"} activee.`);
   }
 
   if (remainingNormal === 0) {
     return (
-      <section className="card space-y-4 text-center victory-card">
+      <section
+        className={`card space-y-4 text-center victory-card victory-showtime ${isMilestoneLevel ? "victory-milestone" : ""} ${isBossClearLevel ? "victory-boss-clear" : ""} ${dangerFlash ? "danger-flash" : ""}`}
+        style={themeVars}
+      >
+        <div className="victory-flash" aria-hidden="true" />
+        <div className="victory-glow" aria-hidden="true" />
+        <div className="victory-ring" aria-hidden="true" />
+        {isBossClearLevel && <div className="victory-boss-crown" aria-hidden="true" />}
+        <div className="victory-burst" aria-hidden="true">
+          <span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span />
+        </div>
         <div className="victory-sparkles" aria-hidden="true">
           <span />
           <span />
           <span />
           <span />
         </div>
-        <h2 className="section-title">Niveau {level} valide</h2>
+        <h2 className="section-title victory-title">Niveau {level} valide</h2>
+        <p className="victory-tagline">
+          {isBossClearLevel
+            ? "Mini Boss Clear! Niveau 10 dompte avec panache."
+            : isMilestoneLevel
+            ? `Palier ${level} atteint! Celebration maximale.`
+            : "Victoire eclatante! Prets pour le prochain challenge?"}
+        </p>
+        {isWorldCupMode && country && <p className="worldcup-inline-country"><CountryFlag country={country} size={20} /> {country.name}</p>}
         <p>
           <span className={profileThemeClass}>Profil {profileLabel}</span>
         </p>
+        <p className="status-text text-sm">Sensation active: {feelLabel}</p>
         <p>Score actuel: {score}</p>
+        <p className="status-text text-sm">Temps niveau: {elapsedSeconds}s (penalite: +{levelPenaltySeconds}s)</p>
+        <p className="status-text text-sm">Meilleur combo niveau: x{bestCombo}</p>
+        {lastLevelAward && <p className="status-text text-sm font-semibold text-emerald-800">{lastLevelAward}</p>}
         {syncMessage && <p className="status-text text-sm">{syncMessage}</p>}
         <button
           className="btn-ghost inline-flex"
@@ -1274,7 +1823,7 @@ export default function MahjongBoard() {
         >
           {isSyncing ? "Sauvegarde..." : "Sauvegarder progression"}
         </button>
-        <button className="btn-primary inline-flex level-up-btn" onClick={goToNextLevel}>
+        <button className="btn-primary inline-flex level-up-btn level-up-btn-wow" onClick={goToNextLevel}>
           Passer au niveau suivant
         </button>
       </section>
@@ -1282,24 +1831,94 @@ export default function MahjongBoard() {
   }
 
   return (
-    <section className="space-y-4 mobile-board-shell">
-      <div className={`panel-dark card mobile-compact-panel text-amber-50 ${levelPulse ? "level-pulse" : ""}`}>
+    <section
+      className={`space-y-4 mobile-board-shell relative ${focusMapMode ? "focus-map-mode" : ""}`}
+      style={themeVars}
+    >
+      <div className={`panel-dark card mobile-compact-panel text-amber-50 ${levelPulse ? "level-pulse" : ""} ${dangerFlash ? "danger-flash" : ""}`}>
         <div className="mobile-keyline">
           <span className="mobile-badge">Niv {level}</span>
           <span className="mobile-badge">Score {score}</span>
-          <span className="mobile-badge">Record {bestLocalScore}</span>
+          <span className="mobile-badge">{isWorldCupMode ? "Record Mondial" : "Record"} {bestLocalScore}</span>
+          <span className="mobile-badge">Temps {elapsedSeconds}s</span>
+          <span className={`mobile-badge ${comboCount >= gameplayBalance.comboThreshold ? "combo-badge-live" : ""}`}>Combo x{comboCount}</span>
+          {isWorldCupMode && country && <span className="mobile-badge"><CountryFlag country={country} size={15} /> {country.code}</span>}
         </div>
 
         <div className="mobile-stats-grid">
           <p>
             Profil: <span className={profileThemeClass}>{profileLabel}</span>
           </p>
+          {isWorldCupMode && country ? <p>Pays: <strong>{country.name}</strong></p> : <p>Mode: <strong>Classique</strong></p>}
           <p>Melanges: <strong>{shuffleTokens}</strong></p>
           <p>Intuition: <strong>{intuitionTokens}</strong></p>
           <p>Reprise: <strong>{undoTokens}</strong></p>
+          <p>Aides bloquees: <strong>{lockedAidTurns}</strong></p>
+          <p>Erreurs serie: <strong>{errorStreak}/3</strong></p>
+          <p>Best combo: <strong>x{bestCombo}</strong></p>
+          <p>Sensation: <strong>{feelLabel}</strong></p>
         </div>
 
-        <div className="flex items-center gap-2 text-sm">
+        <section className="rounded-2xl border border-amber-200/25 bg-emerald-950/35 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-amber-50">
+            <p>
+              Difficulte: <strong>{difficultyIndicator.starsText}</strong> ({difficultyIndicator.label})
+            </p>
+            <p>
+              Progression niveau: <strong>{difficultyIndicator.levelProgress}%</strong>
+            </p>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-emerald-900/70">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-300 via-amber-300 to-orange-300"
+              style={{ width: `${difficultyIndicator.levelProgress}%` }}
+            />
+          </div>
+        </section>
+
+        <section className="game-hud-panel" aria-label="HUD dynamique de progression">
+          <article className="hud-card hud-card-combo">
+            <div className="hud-headline">
+              <span>Combo dynamique</span>
+              <strong>x{comboCount}</strong>
+            </div>
+            <div className="hud-meter-track">
+              <div
+                className={`hud-meter-fill ${comboCount >= gameplayBalance.comboThreshold ? "live" : ""}`}
+                style={{ width: `${comboMeterPercent}%` }}
+              />
+            </div>
+            <p className="hud-subtext">
+              {comboCount < gameplayBalance.comboThreshold
+                ? `Encore ${gameplayBalance.comboThreshold - comboCount} paire(s) pour activer le bonus combo.`
+                : `Bonus combo actif: +${gameplayBalance.comboBoostStep} pts/chaine (cap ${gameplayBalance.comboBoostCap}).`}
+            </p>
+          </article>
+
+          <article className="hud-card hud-card-penalty">
+            <div className="hud-headline">
+              <span>Timer penalite</span>
+              <strong className={levelPenaltySeconds > 0 ? "is-hot" : ""}>{penaltyClockText}</strong>
+            </div>
+            <p className="hud-subtext">Temps total du niveau: <strong>{elapsedSeconds}s</strong></p>
+            <div className="hud-meter-track danger">
+              <div className="hud-meter-fill danger" style={{ width: `${streakToPenaltyPercent}%` }} />
+            </div>
+            <p className="hud-subtext">Serie erreurs: {errorStreak}/3 avant prochaine sanction.</p>
+          </article>
+
+          <article className={`hud-card hud-card-lock ${lockedAidTurns > 0 ? "locked" : ""}`}>
+            <p className="hud-lock-title">Verrou aides</p>
+            <p className="hud-lock-value">{lockedAidTurns}</p>
+            <p className="hud-subtext">
+              {lockedAidTurns > 0
+                ? "Jokers, melange, intuition et reprise temporairement bloques."
+                : "Toutes les aides sont disponibles."}
+            </p>
+          </article>
+        </section>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor="profileSelect" className="font-semibold text-amber-100">Profil</label>
           <select
             id="profileSelect"
@@ -1313,12 +1932,35 @@ export default function MahjongBoard() {
               </option>
             ))}
           </select>
+
+          <label htmlFor="feelModeSelect" className="font-semibold text-amber-100">Sensation</label>
+          <select
+            id="feelModeSelect"
+            value={feelMode}
+            onChange={handleFeelModeChange}
+            className="rounded-lg border border-amber-200/40 bg-emerald-900/50 px-2 py-1 text-amber-50"
+          >
+            {FEEL_MODE_OPTIONS.map((mode) => (
+              <option key={mode.id} value={mode.id}>
+                {mode.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setFocusMapMode((prev) => !prev)}
+            className="btn-ghost focus-map-toggle"
+            aria-pressed={focusMapMode}
+          >
+            {focusMapMode ? "Focus map: ON" : "Focus map: OFF"}
+          </button>
         </div>
 
         <div className="mobile-actions-row desktop-actions-row">
           <button
             onClick={useJoker}
-            disabled={!jokerPairs}
+            disabled={!jokerPairs || lockedAidTurns > 0}
             className="btn-gold disabled:opacity-50"
           >
             Joker ({jokerPairs})
@@ -1326,21 +1968,21 @@ export default function MahjongBoard() {
           <button
             className="btn-primary disabled:opacity-50"
             onClick={reshuffleBoard}
-            disabled={!shuffleTokens && !isDeadlocked}
+            disabled={lockedAidTurns > 0 || (!shuffleTokens && !isDeadlocked)}
           >
             Re-melanger
           </button>
           <button
             className="btn-primary disabled:opacity-50"
             onClick={useIntuition}
-            disabled={!intuitionTokens}
+            disabled={!intuitionTokens || lockedAidTurns > 0}
           >
             Intuition
           </button>
           <button
             className="btn-primary disabled:opacity-50"
             onClick={undoLastMove}
-            disabled={!undoTokens || !history.length}
+            disabled={!undoTokens || !history.length || lockedAidTurns > 0}
           >
             Reprendre
           </button>
@@ -1363,10 +2005,23 @@ export default function MahjongBoard() {
           Plateau bloque: auto-melange declenche, sinon utilisez Reprendre pour continuer.
         </p>
       )}
+      {lockedAidTurns > 0 && (
+        <p className="status-text px-1 text-sm font-semibold text-red-800">
+          Penalite active: aides verrouillees pour encore {lockedAidTurns} tour(s).
+        </p>
+      )}
 
       <div className="mahjong-board-scroll" ref={boardScrollRef}>
+        {levelTransitionLabel && (
+          <div className="level-transition-overlay" aria-live="polite">
+            <div className="level-transition-banner">
+              {levelTransitionLabel}
+            </div>
+          </div>
+        )}
+
         <div
-          className="mahjong-grid rounded-3xl border border-amber-800/20 bg-emerald-950/85 p-2 sm:p-3"
+          className={`mahjong-grid rounded-3xl border border-amber-700/35 bg-emerald-900/78 p-2 sm:p-3 ${isWorldCupMode ? "worldcup-grid" : ""}`}
           style={{
             gridTemplateColumns: `repeat(${columnCount}, minmax(0, ${tileSizePx}px))`
           }}
@@ -1376,8 +2031,19 @@ export default function MahjongBoard() {
               const x = boardBounds.minX + xOffset;
               const y = boardBounds.minY + yOffset;
               const tile = visibleByCell.get(`${x}-${y}`);
+              const emptyThemeVariant = (x + y) % 3 === 0 ? "home" : (x + y) % 3 === 1 ? "away" : "accent";
 
               if (!tile) {
+                if (isWorldCupMode) {
+                  return (
+                    <div
+                      key={`empty-${x}-${y}`}
+                      className={`worldcup-empty-cell worldcup-empty-cell-${emptyThemeVariant} aspect-[3/4] pointer-events-none`}
+                      aria-hidden="true"
+                    />
+                  );
+                }
+
                 return <div key={`empty-${x}-${y}`} className="aspect-[3/4] pointer-events-none" />;
               }
 
@@ -1405,7 +2071,7 @@ export default function MahjongBoard() {
                         : free
                           ? "mahjong-tile-free"
                           : "mahjong-tile-blocked"
-                  } ${hasStack ? "mahjong-tile-stacked" : ""} ${hasJadeAccent ? "mahjong-tile-jade-rim" : ""} ${isHinted ? "mahjong-tile-hinted" : ""}`}
+                  } ${hasStack ? "mahjong-tile-stacked" : ""} ${hasJadeAccent ? "mahjong-tile-jade-rim" : ""} ${isHinted ? "mahjong-tile-hinted" : ""} ${comboCount >= gameplayBalance.comboThreshold && free ? "mahjong-tile-combo-live" : ""}`}
                   style={{
                     "--tile-depth": tile.z,
                     "--stack-size": stackCount,
@@ -1453,7 +2119,7 @@ export default function MahjongBoard() {
         <div className="mobile-sticky-main">
           <button
             onClick={useJoker}
-            disabled={!jokerPairs}
+            disabled={!jokerPairs || lockedAidTurns > 0}
             className="btn-gold disabled:opacity-50"
           >
             Joker ({jokerPairs})
@@ -1461,21 +2127,21 @@ export default function MahjongBoard() {
           <button
             className="btn-primary disabled:opacity-50"
             onClick={reshuffleBoard}
-            disabled={!shuffleTokens && !isDeadlocked}
+            disabled={lockedAidTurns > 0 || (!shuffleTokens && !isDeadlocked)}
           >
             Re-melanger
           </button>
           <button
             className="btn-primary disabled:opacity-50"
             onClick={useIntuition}
-            disabled={!intuitionTokens}
+            disabled={!intuitionTokens || lockedAidTurns > 0}
           >
             Intuition
           </button>
           <button
             className="btn-primary disabled:opacity-50"
             onClick={undoLastMove}
-            disabled={!undoTokens || !history.length}
+            disabled={!undoTokens || !history.length || lockedAidTurns > 0}
           >
             Reprendre
           </button>

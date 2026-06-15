@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/03-sitemap-et-structure.md - Document de reference pour le projet. -->
 # Sitemap et structure du site
 
 ## Sitemap

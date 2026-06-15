@@ -1,3 +1,8 @@
+-- EXPLICATION FICHIER
+-- Chemin: backend/sql/seed.sql
+-- Role: Definit la structure ou les donnees SQL necessaires a l'application.
+-- Note: Les sections SQL sont annotees pour clarifier leur objectif.
+
 
 CREATE DATABASE IF NOT EXISTS mahjong_master_web
   CHARACTER SET utf8mb4

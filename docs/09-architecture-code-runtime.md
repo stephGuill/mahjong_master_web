@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/09-architecture-code-runtime.md - Document de reference pour le projet. -->
 # 09 - Architecture du code et flux runtime
 
 Ce document explique comment le backend et le frontend collaborent pendant l'execution.
