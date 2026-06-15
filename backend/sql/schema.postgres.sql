@@ -1,3 +1,8 @@
+-- EXPLICATION FICHIER
+-- Chemin: backend/sql/schema.postgres.sql
+-- Role: Definit la structure ou les donnees SQL necessaires a l'application.
+-- Note: Les sections SQL sont annotees pour clarifier leur objectif.
+
 CREATE TABLE IF NOT EXISTS roles (
   id BIGSERIAL PRIMARY KEY,
   code VARCHAR(24) NOT NULL UNIQUE,
@@ -46,6 +51,17 @@ CREATE TABLE IF NOT EXISTS games (
   score INT NOT NULL DEFAULT 0,
   duration_seconds INT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS worldcup_registrations (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
+  country_code VARCHAR(3) NOT NULL,
+  country_name VARCHAR(80) NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'web',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id)
 );
 
 CREATE TABLE IF NOT EXISTS user_progress (
@@ -98,13 +114,19 @@ CREATE TABLE IF NOT EXISTS friend_invites (
   recipient_email VARCHAR(120) NOT NULL,
   token_hash VARCHAR(255) NOT NULL UNIQUE,
   invite_message VARCHAR(240) NULL,
+  event_code VARCHAR(40) NULL,
+  event_country_code VARCHAR(3) NULL,
   expires_at TIMESTAMPTZ NOT NULL,
   accepted_at TIMESTAMPTZ NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE friend_invites ADD COLUMN IF NOT EXISTS event_code VARCHAR(40) NULL;
+ALTER TABLE friend_invites ADD COLUMN IF NOT EXISTS event_country_code VARCHAR(3) NULL;
+
 CREATE INDEX IF NOT EXISTS idx_games_score ON games(score);
 CREATE INDEX IF NOT EXISTS idx_games_user_created ON games(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_worldcup_reg_country ON worldcup_registrations(country_code, updated_at);
 CREATE INDEX IF NOT EXISTS idx_questions_level ON questions(level);
 CREATE INDEX IF NOT EXISTS idx_progress_level ON user_progress(max_level);
 CREATE INDEX IF NOT EXISTS idx_reward_events_user_date ON user_reward_events(user_id, created_at);

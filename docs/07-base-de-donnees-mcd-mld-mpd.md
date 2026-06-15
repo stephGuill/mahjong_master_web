@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/07-base-de-donnees-mcd-mld-mpd.md - Document de reference pour le projet. -->
 # Base de donnees, MCD, MLD, MPD, DDL
 
 ## MCD (conceptuel)

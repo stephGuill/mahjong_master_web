@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/10-structure-developpement.md - Document de reference pour le projet. -->
 # 14 - Structure De Developpement
 
 ## Objectif

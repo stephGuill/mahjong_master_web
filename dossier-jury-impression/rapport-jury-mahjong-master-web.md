@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: dossier-jury-impression/rapport-jury-mahjong-master-web.md - Document de reference pour le projet. -->
 ---
 title: "Dossier Professionnel Jury - MAHJONG MASTER WEB"
 author: "Projet APP_WEB_MAHJONG"

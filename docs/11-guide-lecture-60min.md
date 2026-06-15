@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/11-guide-lecture-60min.md - Document de reference pour le projet. -->
 # 10 - Guide de lecture du code en 60 minutes
 
 Objectif: comprendre rapidement l'application sans se perdre dans les details.

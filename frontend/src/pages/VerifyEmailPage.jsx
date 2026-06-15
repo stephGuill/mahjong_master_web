@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/VerifyEmailPage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Page de verification email: lit le token URL, confirme le compte via API,
 // puis ouvre automatiquement la session JWT et redirige vers le profil.
 import { useEffect, useMemo, useState } from "react";

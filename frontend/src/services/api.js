@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/services/api.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Client HTTP minimal: injecte le JWT si present et uniformise la gestion des erreurs API.
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 

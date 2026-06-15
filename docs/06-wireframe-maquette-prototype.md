@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/06-wireframe-maquette-prototype.md - Document de reference pour le projet. -->
 # Wireframe, maquette, prototype
 
 ## Wireframe ecran jeu (mobile first)

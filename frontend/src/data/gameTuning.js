@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/data/gameTuning.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Reglages d'equilibrage gameplay centralises par profil.
 // Les profils modifient la densite des quiz, les recompenses et les penalites.
 const CASUAL = {
@@ -32,14 +38,23 @@ const CASUAL = {
 
 const STANDARD = {
   quizCountByLevel(level) {
-    if (level <= 2) return 2;
-    if (level <= 5) return 4 + Math.floor((level - 1) / 3);
-    return 7;
+    const table = [2, 2, 2, 3, 3, 4, 4, 5, 5, 6];
+    const safeLevel = Math.max(1, Math.floor(level));
+    if (safeLevel <= table.length) {
+      return table[safeLevel - 1];
+    }
+
+    // Au-dela du niveau 10, progression plus douce pour garder du challenge sans mur brutal.
+    return Math.min(8, 6 + Math.floor((safeLevel - 10) / 3));
   },
   minFreePairsByLevel(level) {
-    if (level <= 2) return 5;
-    if (level <= 5) return 4;
-    return 3;
+    const table = [6, 6, 6, 5, 5, 5, 4, 4, 4, 3];
+    const safeLevel = Math.max(1, Math.floor(level));
+    if (safeLevel <= table.length) {
+      return table[safeLevel - 1];
+    }
+
+    return Math.max(2, 3 - Math.floor((safeLevel - 10) / 4));
   },
   levelRewardBundle(nextLevel) {
     if (nextLevel <= 3) {
@@ -61,13 +76,31 @@ const STANDARD = {
     };
   },
   mismatchPenalty(level) {
-    return Math.min(12 + level * 3, 34);
+    const table = [12, 13, 14, 15, 17, 19, 21, 23, 25, 27];
+    const safeLevel = Math.max(1, Math.floor(level));
+    if (safeLevel <= table.length) {
+      return table[safeLevel - 1];
+    }
+
+    return Math.min(38, 27 + (safeLevel - 10) * 2);
   },
   wrongQuizPenalty(level) {
-    return Math.min(28 + level * 5, 70);
+    const table = [24, 26, 28, 30, 34, 38, 42, 46, 50, 54];
+    const safeLevel = Math.max(1, Math.floor(level));
+    if (safeLevel <= table.length) {
+      return table[safeLevel - 1];
+    }
+
+    return Math.min(76, 54 + (safeLevel - 10) * 3);
   },
   matchScoreGain(level) {
-    return 100 + level * 12;
+    const table = [108, 112, 116, 120, 124, 128, 132, 136, 140, 145];
+    const safeLevel = Math.max(1, Math.floor(level));
+    if (safeLevel <= table.length) {
+      return table[safeLevel - 1];
+    }
+
+    return Math.min(190, 145 + (safeLevel - 10) * 4);
   }
 };
 

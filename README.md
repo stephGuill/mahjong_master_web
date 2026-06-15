@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: README.md - Document de reference pour le projet. -->
 # Mahjong Master Web
 
 Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpeur web, mode invite hors connexion, compte utilisateur, podium, RGPD, API securisee JWT, architecture MVC, CRUD, React + Express + Tailwind + Docker.

@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/01-etude-marche-swot-benchmark.md - Document de reference pour le projet. -->
 # Etude de marche, SWOT, Benchmark
 
 ## Etude de marche
