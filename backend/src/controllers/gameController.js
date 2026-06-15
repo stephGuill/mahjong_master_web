@@ -1,6 +1,6 @@
 // Controleur de soumission de partie: reception score/niveau/duree depuis le frontend
 // et delegation a la couche modele qui gere la transaction BD complete.
-import { createGame } from "../models/gameModel.js";
+import { createGame, getWorldCupRegistrations, upsertWorldCupRegistration } from "../models/gameModel.js";
 import { updateBestScore } from "../models/userModel.js";
 
 /**
@@ -43,6 +43,58 @@ export async function postGame(req, res, next) {
 
     // 201 Created: la ressource partie est bien creee cote backend.
     return res.status(201).json(game);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * Enregistre l'inscription d'un joueur connecte a l'evenement World Cup.
+ * @param {import('express').Request & { user?: { id?: number } }} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<import('express').Response|void>}
+ */
+export async function postWorldCupRegistration(req, res, next) {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({ message: "Authentification requise" });
+    }
+
+    const countryCode = String(req.body?.countryCode || "").trim().toUpperCase();
+    const countryName = String(req.body?.countryName || "").trim() || null;
+
+    if (!/^[A-Z]{3}$/.test(countryCode)) {
+      return res.status(400).json({ message: "Code pays World Cup invalide" });
+    }
+
+    const registration = await upsertWorldCupRegistration({
+      userId: req.user.id,
+      countryCode,
+      countryName
+    });
+
+    return res.status(201).json({
+      message: "Inscription World Cup enregistree.",
+      registration
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * Retourne la liste publique des inscrits World Cup en base.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<import('express').Response|void>}
+ */
+export async function getWorldCupRegistrationList(req, res, next) {
+  try {
+    const limit = req.query.limit ? Number(req.query.limit) : 100;
+    const rows = await getWorldCupRegistrations(limit);
+    return res.json(rows);
   } catch (error) {
     return next(error);
   }

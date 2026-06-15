@@ -631,9 +631,11 @@ function getInitialPlayState() {
  * Composant principal du plateau Mahjong interactif.
  * @returns {JSX.Element}
  */
-export default function MahjongBoard() {
+export default function MahjongBoard({ gameMode = "online", theme = "classic", country = null, themeVars = undefined }) {
   // Etats de partie: progression, score, aides, historique et UI contextuelle.
   const initialPlayState = getInitialPlayState();
+  const isWorldCupMode = theme === "worldcup" || String(gameMode).startsWith("wc_");
+  const bestLocalStorageKey = isWorldCupMode ? "mmw_best_local_worldcup" : "mmw_best_local";
   const [profileId, setProfileId] = useState(() => localStorage.getItem("mmw_tuning_profile") || "standard");
   const activeTuning = useMemo(() => getTuningProfile(profileId), [profileId]);
   const [level, setLevel] = useState(() => initialPlayState.level);
@@ -651,7 +653,11 @@ export default function MahjongBoard() {
   const [history, setHistory] = useState([]);
   const [hintedIds, setHintedIds] = useState([]);
   const [quizRewardIndex, setQuizRewardIndex] = useState(0);
-  const [message, setMessage] = useState("Trouve les paires pour vider la map.");
+  const [message, setMessage] = useState(
+    isWorldCupMode
+      ? `Mode Mondial actif: joue pour ${country?.name || "ton pays"} et grimpe au podium des nations.`
+      : "Trouve les paires pour vider la map."
+  );
   const [quiz, setQuiz] = useState(null);
   const [syncMessage, setSyncMessage] = useState("");
   const [isSyncing, setIsSyncing] = useState(false);
@@ -744,7 +750,7 @@ export default function MahjongBoard() {
     };
   }, [columnCount]);
 
-  const bestLocalScore = Number(localStorage.getItem("mmw_best_local") || 0);
+  const bestLocalScore = Number(localStorage.getItem(bestLocalStorageKey) || 0);
   const profileLabel =
     PROFILE_OPTIONS.find((profile) => profile.id === profileId)?.label || "Standard";
   const profileThemeClass = `profile-pill profile-pill-${profileId}`;
@@ -906,7 +912,7 @@ export default function MahjongBoard() {
       await apiFetch("/games", {
         method: "POST",
         body: JSON.stringify({
-          mode: "online",
+          mode: gameMode,
           levelReached: level,
           score,
           durationSeconds: elapsedSeconds,
@@ -996,9 +1002,9 @@ export default function MahjongBoard() {
   }
 
   function persistBest(nextScore) {
-    const best = Number(localStorage.getItem("mmw_best_local") || 0);
+    const best = Number(localStorage.getItem(bestLocalStorageKey) || 0);
     if (nextScore > best) {
-      localStorage.setItem("mmw_best_local", String(nextScore));
+      localStorage.setItem(bestLocalStorageKey, String(nextScore));
     }
   }
 
@@ -1249,12 +1255,19 @@ export default function MahjongBoard() {
     setQuiz(null);
     setSyncMessage("");
     setLastSubmittedLevel(0);
-    setMessage(`Profil ${nextProfile} active: nouvelle partie initialisee.`);
+    setMessage(
+      isWorldCupMode
+        ? `Profil ${nextProfile} active: nouvelle partie Mondial initialisee.`
+        : `Profil ${nextProfile} active: nouvelle partie initialisee.`
+    );
   }
 
   if (remainingNormal === 0) {
     return (
-      <section className="card space-y-4 text-center victory-card">
+      <section
+        className={`card space-y-4 text-center victory-card ${isWorldCupMode ? "board-theme-worldcup" : ""}`}
+        style={themeVars}
+      >
         <div className="victory-sparkles" aria-hidden="true">
           <span />
           <span />
@@ -1262,6 +1275,7 @@ export default function MahjongBoard() {
           <span />
         </div>
         <h2 className="section-title">Niveau {level} valide</h2>
+        {isWorldCupMode && country && <p className="worldcup-inline-country">{country.flag} {country.name}</p>}
         <p>
           <span className={profileThemeClass}>Profil {profileLabel}</span>
         </p>
@@ -1282,18 +1296,23 @@ export default function MahjongBoard() {
   }
 
   return (
-    <section className="space-y-4 mobile-board-shell">
+    <section
+      className={`space-y-4 mobile-board-shell ${isWorldCupMode ? "board-theme-worldcup" : ""}`}
+      style={themeVars}
+    >
       <div className={`panel-dark card mobile-compact-panel text-amber-50 ${levelPulse ? "level-pulse" : ""}`}>
         <div className="mobile-keyline">
           <span className="mobile-badge">Niv {level}</span>
           <span className="mobile-badge">Score {score}</span>
-          <span className="mobile-badge">Record {bestLocalScore}</span>
+          <span className="mobile-badge">{isWorldCupMode ? "Record Mondial" : "Record"} {bestLocalScore}</span>
+          {isWorldCupMode && country && <span className="mobile-badge">{country.flag} {country.code}</span>}
         </div>
 
         <div className="mobile-stats-grid">
           <p>
             Profil: <span className={profileThemeClass}>{profileLabel}</span>
           </p>
+          {isWorldCupMode && country ? <p>Pays: <strong>{country.name}</strong></p> : <p>Mode: <strong>Classique</strong></p>}
           <p>Melanges: <strong>{shuffleTokens}</strong></p>
           <p>Intuition: <strong>{intuitionTokens}</strong></p>
           <p>Reprise: <strong>{undoTokens}</strong></p>
@@ -1366,7 +1385,7 @@ export default function MahjongBoard() {
 
       <div className="mahjong-board-scroll" ref={boardScrollRef}>
         <div
-          className="mahjong-grid rounded-3xl border border-amber-800/20 bg-emerald-950/85 p-2 sm:p-3"
+          className={`mahjong-grid rounded-3xl border border-amber-800/20 bg-emerald-950/85 p-2 sm:p-3 ${isWorldCupMode ? "worldcup-grid" : ""}`}
           style={{
             gridTemplateColumns: `repeat(${columnCount}, minmax(0, ${tileSizePx}px))`
           }}

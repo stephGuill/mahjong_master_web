@@ -1,5 +1,6 @@
 // Profil local de session: infos user stockees en localStorage + partage ami par email.
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { apiFetch } from "../services/api.js";
 
 /**
@@ -7,6 +8,10 @@ import { apiFetch } from "../services/api.js";
  * @returns {JSX.Element}
  */
 export default function ProfilePage() {
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const isWorldCupEventInvite = searchParams.get("event") === "worldcup";
+  const worldCupCountryCode = String(localStorage.getItem("mmw_worldcup_country") || "").toUpperCase();
   // Les donnees utilisateur viennent de la session navigateur, pas d'un store global.
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("mmw_user") || "null"));
   const token = localStorage.getItem("mmw_token");
@@ -16,6 +21,19 @@ export default function ProfilePage() {
   const [invitePreviewLinks, setInvitePreviewLinks] = useState([]);
   const [profileStatus, setProfileStatus] = useState("");
   const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("event") !== "worldcup") {
+      return;
+    }
+
+    const countryCode = String(localStorage.getItem("mmw_worldcup_country") || "").toUpperCase();
+    const countryFragment = countryCode ? ` pour ${countryCode}` : "";
+    setInviteMessage(
+      `Invitation Special Mondial: venez jouer aux couleurs de votre pays${countryFragment} sur Mahjong Master Web !`
+    );
+  }, [location.search]);
 
   useEffect(() => {
     async function hydrateProfile() {
@@ -75,7 +93,12 @@ export default function ProfilePage() {
 
       const data = await apiFetch("/invites/send", {
         method: "POST",
-        body: JSON.stringify({ recipients, inviteMessage })
+        body: JSON.stringify({
+          recipients,
+          inviteMessage,
+          eventCode: isWorldCupEventInvite ? "worldcup" : null,
+          eventCountryCode: isWorldCupEventInvite ? worldCupCountryCode || null : null
+        })
       });
 
       setInviteStatus(data.message || "Invitations envoyees.");
@@ -135,6 +158,26 @@ export default function ProfilePage() {
 
           <form className="mt-3 grid gap-2" onSubmit={sendInvites}>
             <p className="font-semibold">Inviter des amis a tester</p>
+            {isWorldCupEventInvite && (
+              <p className="rounded-2xl border border-amber-800/20 bg-white/70 p-3 text-sm text-amber-950">
+                Invitation taguee World Cup active{worldCupCountryCode ? ` pour ${worldCupCountryCode}` : ""}.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  const countryCode = String(localStorage.getItem("mmw_worldcup_country") || "").toUpperCase();
+                  const countryFragment = countryCode ? ` pour ${countryCode}` : "";
+                  setInviteMessage(
+                    `Invitation Special Mondial: venez jouer aux couleurs de votre pays${countryFragment} sur Mahjong Master Web !`
+                  );
+                }}
+              >
+                Utiliser le message Special Mondial
+              </button>
+            </div>
             <textarea
               className="input-field min-h-24"
               placeholder="Emails separes par virgule ou retour ligne"

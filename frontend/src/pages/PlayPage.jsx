@@ -10,10 +10,10 @@ export default function PlayPage() {
     <section className="space-y-4">
       {/* Encadré d'introduction avant le plateau interactif. */}
       <article className="card">
-        <h1 className="section-title">Salon de jeu</h1>
+        <h1 className="section-title">Salon de jeu classique</h1>
         <p className="status-text">
           Regles du Mahjong revisite: associe les paires libres, declenche les quiz et depense tes jokers
-          pour accelerer ton avance.
+          pour accelerer ton avance. Le mode Special Mondial est disponible via l&apos;onglet dedie.
         </p>
       </article>
       <MahjongBoard />

@@ -13,11 +13,13 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import FaqPage from "./pages/FaqPage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import WorldCupPage from "./pages/WorldCupPage.jsx";
 
 // Navigation principale reutilisee par le header desktop et le panneau mobile.
 const publicLinks = [
   { to: "/", label: "Accueil", icon: "⛩" },
   { to: "/play", label: "Jouer", icon: "🀄" },
+  { to: "/worldcup", label: "Special Mondial", icon: "⚽", mobileClass: "mobile-link-worldcup" },
   { to: "/leaderboard", label: "Podium", icon: "🏮" },
   { to: "/faq", label: "FAQ", icon: "🍃" },
   { to: "/legal", label: "RGPD", icon: "📜" }
@@ -212,7 +214,7 @@ export default function App() {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className={({ isActive }) => `mobile-link ${isActive ? "active" : ""}`}
+                  className={({ isActive }) => `mobile-link ${item.mobileClass || ""} ${isActive ? "active" : ""}`}
                   aria-label={item.label}
                   title={item.label}
                 >
@@ -231,6 +233,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<PlayPage />} />
+          <Route path="/worldcup" element={<WorldCupPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/verify-email" element={<VerifyEmailPage />} />

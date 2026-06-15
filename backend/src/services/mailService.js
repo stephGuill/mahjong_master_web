@@ -63,17 +63,30 @@ export async function sendVerificationEmail({ to, username, verifyUrl }) {
 
 /**
  * Envoie un email d'invitation de test a un ami.
- * @param {{to:string, senderName:string, inviteUrl:string, inviteMessage?:string}} params
+ * @param {{to:string, senderName:string, inviteUrl:string, inviteMessage?:string, eventCode?:string|null, eventCountryCode?:string|null}} params
  * @returns {Promise<void>}
  */
-export async function sendFriendInviteEmail({ to, senderName, inviteUrl, inviteMessage = "" }) {
+export async function sendFriendInviteEmail({
+  to,
+  senderName,
+  inviteUrl,
+  inviteMessage = "",
+  eventCode = null,
+  eventCountryCode = null
+}) {
   const transport = buildTransport();
   const from = process.env.MAIL_FROM || "no-reply@mahjong-master-web.local";
-  const subject = `${senderName} t'invite a tester Mahjong Master Web`;
+  const isWorldCup = eventCode === "worldcup";
+  const worldCupTag = isWorldCup ? ` - Special Mondial ${eventCountryCode || ""}`.trim() : "";
+  const subject = isWorldCup
+    ? `${senderName} t'invite au defi nations Mahjong Master Web${worldCupTag}`
+    : `${senderName} t'invite a tester Mahjong Master Web`;
   const text = [
     `Bonjour,`,
     "",
-    `${senderName} t'invite a tester Mahjong Master Web.`,
+    isWorldCup
+      ? `${senderName} t'invite au mode Special Mondial de Mahjong Master Web${eventCountryCode ? ` pour jouer sous les couleurs ${eventCountryCode}` : ""}.`
+      : `${senderName} t'invite a tester Mahjong Master Web.`,
     inviteMessage ? `Message: ${inviteMessage}` : "",
     "",
     "Lien d'invitation securise :",
@@ -85,7 +98,7 @@ export async function sendFriendInviteEmail({ to, senderName, inviteUrl, inviteM
 
   const html = `
     <p>Bonjour,</p>
-    <p><strong>${senderName}</strong> t'invite a tester Mahjong Master Web.</p>
+    <p><strong>${senderName}</strong> t'invite ${isWorldCup ? `au <strong>mode Special Mondial</strong>${eventCountryCode ? ` pour jouer sous les couleurs <strong>${eventCountryCode}</strong>` : ""}` : "a tester Mahjong Master Web"}.</p>
     ${inviteMessage ? `<p><em>Message:</em> ${inviteMessage}</p>` : ""}
     <p>Lien d'invitation securise :</p>
     <p><a href="${inviteUrl}">${inviteUrl}</a></p>
