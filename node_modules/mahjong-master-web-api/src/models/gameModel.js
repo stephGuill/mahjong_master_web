@@ -207,6 +207,57 @@ export async function getWorldCupTopScores(limit = 20) {
 }
 
 /**
+ * Retourne le classement des joueurs connectes en mode World Cup.
+ * @param {number} [limit=100]
+ * @returns {Promise<any[]>}
+ */
+export async function getWorldCupPlayerScores(limit = 100) {
+  const sql = `
+    WITH wc_games AS (
+      SELECT
+        g.id,
+        g.user_id,
+        g.score,
+        g.level_reached,
+        g.created_at,
+        UPPER(SPLIT_PART(g.mode, '_', 2)) AS country_code
+      FROM games g
+      WHERE g.mode LIKE 'wc_%' AND g.user_id IS NOT NULL
+    ),
+    ranked_player AS (
+      SELECT
+        wg.user_id,
+        wg.country_code,
+        wg.score,
+        wg.level_reached,
+        wg.created_at,
+        ROW_NUMBER() OVER (
+          PARTITION BY wg.user_id
+          ORDER BY wg.score DESC, wg.level_reached DESC, wg.created_at ASC
+        ) AS rn
+      FROM wc_games wg
+      WHERE wg.country_code IS NOT NULL AND wg.country_code <> ''
+    )
+    SELECT
+      rp.user_id,
+      u.username,
+      COALESCE(UPPER(wr.country_code), rp.country_code) AS country_code,
+      rp.score AS best_score,
+      rp.level_reached,
+      rp.created_at
+    FROM ranked_player rp
+    JOIN users u ON u.id = rp.user_id
+    LEFT JOIN worldcup_registrations wr ON wr.user_id = rp.user_id
+    WHERE rp.rn = 1
+    ORDER BY rp.score DESC, rp.level_reached DESC, rp.created_at ASC
+    LIMIT $1
+  `;
+
+  const result = await query(sql, [limit]);
+  return result.rows;
+}
+
+/**
  * Cree ou met a jour l'inscription d'un joueur connecte a l'evenement World Cup.
  * @param {{ userId:number, countryCode:string, countryName?:string|null }} params
  * @returns {Promise<any>}

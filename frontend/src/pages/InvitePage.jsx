@@ -1,6 +1,7 @@
 // Page d'arrivee des invitations: valide le token d'invite et guide le testeur.
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import CountryFlag from "../components/CountryFlag.jsx";
 import { apiFetch } from "../services/api.js";
 import { findCountryByCode } from "../data/worldCupCountries.js";
 
@@ -60,7 +61,7 @@ export default function InvitePage() {
         <div className="worldcup-registration-status">
           <p className="font-semibold">Invitation evenement detectee</p>
           <p className="text-sm">
-            {findCountryByCode(inviteMeta.eventCountryCode)?.flag || "🏳"} Rejoins le defi nations pour {findCountryByCode(inviteMeta.eventCountryCode)?.name || inviteMeta.eventCountryCode || "ce pays"}.
+            <CountryFlag code={inviteMeta.eventCountryCode} size={18} /> Rejoins le defi nations pour {findCountryByCode(inviteMeta.eventCountryCode)?.name || inviteMeta.eventCountryCode || "ce pays"}.
           </p>
         </div>
       )}

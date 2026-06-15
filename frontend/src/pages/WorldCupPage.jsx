@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import MahjongBoard from "../components/MahjongBoard.jsx";
+import CountryFlag from "../components/CountryFlag.jsx";
 import { WORLD_CUP_COUNTRIES, findCountryByCode, normalizeCountryCode } from "../data/worldCupCountries.js";
 import { apiFetch } from "../services/api.js";
 
@@ -39,6 +40,7 @@ export default function WorldCupPage() {
   const [registeredTeamCode, setRegisteredTeamCode] = useState(() => normalizeCountryCode(getStoredRegistration()?.countryCode || getStoredCountryCode()));
   const [registrations, setRegistrations] = useState([]);
   const [registrationStatus, setRegistrationStatus] = useState("");
+  const isAuthenticated = Boolean(localStorage.getItem("mmw_token"));
   const selectedCountry = useMemo(() => findCountryByCode(countryCode), [countryCode]);
   const registeredTeam = useMemo(() => findCountryByCode(registeredTeamCode), [registeredTeamCode]);
   const localRegistration = useMemo(() => getStoredRegistration(), [registeredTeamCode]);
@@ -89,7 +91,7 @@ export default function WorldCupPage() {
 
     const token = localStorage.getItem("mmw_token");
     if (!token) {
-      setRegistrationStatus("Inscription locale enregistree. Connecte-toi pour la synchroniser dans le tableau backend.");
+      setRegistrationStatus("Inscription locale enregistree. Connecte-toi pour la synchroniser dans le tableau backend et apparaitre dans le classement connecte.");
       return;
     }
 
@@ -155,6 +157,19 @@ export default function WorldCupPage() {
           tu joues en theme drapeau, et tu vises le podium special nations.
         </p>
 
+        {!isAuthenticated && (
+          <div className="rounded-2xl border border-amber-800/20 bg-white/70 p-3">
+            <p className="font-semibold text-amber-950">Compte tournoi</p>
+            <p className="status-text text-sm">
+              En mode invite, ton inscription est locale. Connecte-toi ou cree un compte pour participer au classement mondial des joueurs connectes.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Link to="/auth" className="btn-primary">Se connecter</Link>
+              <Link to="/auth" className="btn-ghost">Creer un compte</Link>
+            </div>
+          </div>
+        )}
+
         <form className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end" onSubmit={handleJoinEvent}>
           <label className="grid gap-1 text-sm font-semibold text-amber-950" htmlFor="worldcup-country">
             Choisir un pays participant
@@ -168,7 +183,7 @@ export default function WorldCupPage() {
               <option value="">Selectionner un pays</option>
               {WORLD_CUP_COUNTRIES.map((country) => (
                 <option key={country.code} value={country.code}>
-                  {country.flag} {country.name}
+                  {country.name}
                 </option>
               ))}
             </select>
@@ -182,7 +197,7 @@ export default function WorldCupPage() {
         {selectedCountry && (
           <div className="worldcup-team-sheet" style={boardThemeVars}>
             <div className="worldcup-country-banner">
-              <span className="text-3xl" aria-hidden="true">{selectedCountry.flag}</span>
+              <CountryFlag country={selectedCountry} size={34} className="shadow-sm" />
               <div>
                 <p className="font-semibold">Equipe en lice: {selectedCountry.name}</p>
                 <p className="text-sm opacity-85">{selectedCountry.slogan}</p>
@@ -192,7 +207,7 @@ export default function WorldCupPage() {
             <div className="worldcup-team-grid">
               <div className="worldcup-team-card">
                 <p className="worldcup-team-label">Nom d&apos;inscription</p>
-                <p className="worldcup-team-value">{selectedCountry.flag} {selectedCountry.name}</p>
+                <p className="worldcup-team-value"><CountryFlag country={selectedCountry} size={20} /> {selectedCountry.name}</p>
               </div>
               <div className="worldcup-team-card">
                 <p className="worldcup-team-label">Maillot domicile</p>
@@ -219,7 +234,7 @@ export default function WorldCupPage() {
         {registeredTeam && (
           <div className="worldcup-registration-status">
             <p className="font-semibold">Inscription active</p>
-            <p className="text-sm">Tu representes actuellement {registeredTeam.flag} {registeredTeam.name} sur le podium special nations.</p>
+            <p className="text-sm">Tu representes actuellement <CountryFlag country={registeredTeam} size={18} /> {registeredTeam.name} sur le podium special nations.</p>
           </div>
         )}
 
@@ -232,7 +247,7 @@ export default function WorldCupPage() {
             <div className="worldcup-country-counters">
               {countryCounters.map((item) => (
                 <span key={item.countryCode} className="worldcup-counter-chip">
-                  {item.country?.flag || "🏳"} {item.country?.name || item.countryCode}: {item.total}
+                  <CountryFlag country={item.country} code={item.countryCode} size={16} /> {item.country?.name || item.countryCode}: {item.total}
                 </span>
               ))}
             </div>
@@ -255,7 +270,7 @@ export default function WorldCupPage() {
                     const country = findCountryByCode(row.country_code);
                     return (
                       <tr key={`${row.id || row.username || row.country_code}-${index}`} className="border-b border-amber-900/10">
-                        <td className="py-2">{country?.flag || "🏳"} {country?.name || row.country_name || row.country_code}</td>
+                        <td className="py-2"><CountryFlag country={country} code={row.country_code} size={18} /> {country?.name || row.country_name || row.country_code}</td>
                         <td className="py-2">{countryCounters.find((item) => item.countryCode === String(row.country_code || "").toUpperCase())?.total || 1}</td>
                         <td className="py-2">{row.username || row.email || "Joueur connecte"}</td>
                         <td className="py-2">{row.source || "backend"}</td>

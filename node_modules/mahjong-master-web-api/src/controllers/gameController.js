@@ -3,6 +3,37 @@
 import { createGame, getWorldCupRegistrations, upsertWorldCupRegistration } from "../models/gameModel.js";
 import { updateBestScore } from "../models/userModel.js";
 
+const WORLD_CUP_CODE_ALIASES = {
+  AFG: "AF",
+  ARG: "AR",
+  BRA: "BR",
+  DEU: "DE",
+  ENG: "GB",
+  ESP: "ES",
+  FRA: "FR",
+  JPN: "JP",
+  MAR: "MA",
+  PRT: "PT",
+  USA: "US"
+};
+
+function normalizeWorldCupCountryCode(raw) {
+  const candidate = String(raw || "").trim().toUpperCase();
+  if (!candidate) {
+    return "";
+  }
+
+  if (/^[A-Z]{2}$/.test(candidate)) {
+    return candidate;
+  }
+
+  if (/^[A-Z]{3}$/.test(candidate) && WORLD_CUP_CODE_ALIASES[candidate]) {
+    return WORLD_CUP_CODE_ALIASES[candidate];
+  }
+
+  return "";
+}
+
 /**
  * Enregistre une partie terminee puis met a jour le meilleur score utilisateur.
  * @param {import('express').Request & { user?: { id?: number } }} req
@@ -61,10 +92,10 @@ export async function postWorldCupRegistration(req, res, next) {
       return res.status(401).json({ message: "Authentification requise" });
     }
 
-    const countryCode = String(req.body?.countryCode || "").trim().toUpperCase();
+    const countryCode = normalizeWorldCupCountryCode(req.body?.countryCode);
     const countryName = String(req.body?.countryName || "").trim() || null;
 
-    if (!/^[A-Z]{3}$/.test(countryCode)) {
+    if (!countryCode) {
       return res.status(400).json({ message: "Code pays World Cup invalide" });
     }
 

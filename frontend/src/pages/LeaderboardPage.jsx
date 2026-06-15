@@ -1,6 +1,7 @@
 // Affiche le podium distant; fallback local si l'API est indisponible.
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import CountryFlag from "../components/CountryFlag.jsx";
 import { apiFetch } from "../services/api.js";
 import { findCountryByCode } from "../data/worldCupCountries.js";
 
@@ -21,14 +22,28 @@ export default function LeaderboardPage() {
     : "classic";
   const [scope, setScope] = useState(initialScope);
   const [rows, setRows] = useState([]);
+  const [worldCupPlayers, setWorldCupPlayers] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function loadLeaderboard() {
       try {
-        // Chargement initial du classement depuis l'API backend.
-        const data = await apiFetch(`/leaderboard?scope=${scope}`);
-        setRows(data);
+        if (scope === "worldcup") {
+          // Chargement podium nations + classement des joueurs connectes.
+          const [countries, players] = await Promise.all([
+            apiFetch("/leaderboard?scope=worldcup"),
+            apiFetch("/leaderboard?scope=worldcup&detail=players&limit=120")
+          ]);
+
+          setRows(Array.isArray(countries) ? countries : []);
+          setWorldCupPlayers(Array.isArray(players) ? players : []);
+        } else {
+          // Chargement classement classique.
+          const data = await apiFetch(`/leaderboard?scope=${scope}`);
+          setRows(Array.isArray(data) ? data : []);
+          setWorldCupPlayers([]);
+        }
+
         setError("");
       } catch {
         // Degradation gracieuse: afficher au moins le meilleur score local invite.
@@ -36,9 +51,11 @@ export default function LeaderboardPage() {
           const localScore = Number(localStorage.getItem("mmw_best_local_worldcup") || 0);
           const countryCode = String(localStorage.getItem("mmw_worldcup_country") || "UNK").toUpperCase();
           setRows([{ country_code: countryCode, best_score: localScore, level_reached: 1, participants: 1 }]);
+          setWorldCupPlayers([]);
         } else {
           const localScore = Number(localStorage.getItem("mmw_best_local") || 0);
           setRows([{ username: "Invite", score: localScore, level_reached: 1 }]);
+          setWorldCupPlayers([]);
         }
         setError("API indisponible: affichage du score local uniquement.");
       }
@@ -66,8 +83,8 @@ export default function LeaderboardPage() {
   }
 
   const isWorldCup = scope === "worldcup";
-    const topThreeWorldCup = isWorldCup ? rows.slice(0, 3) : [];
-    const remainingRows = isWorldCup ? rows.slice(3) : rows;
+  const topThreeWorldCup = isWorldCup ? rows.slice(0, 3) : [];
+  const remainingRows = isWorldCup ? rows.slice(3) : rows;
 
     const podiumOrder = [
       topThreeWorldCup[1] ? { row: topThreeWorldCup[1], rank: 2, heightClass: "podium-col-silver" } : null,
@@ -105,7 +122,7 @@ export default function LeaderboardPage() {
                 <article key={`podium-${row.country_code}-${rank}`} className={`worldcup-podium-column ${heightClass}`}>
                   <div className="worldcup-podium-card">
                     <p className="worldcup-podium-rank">#{rank}</p>
-                    <p className="worldcup-podium-country">{country?.flag || "🏳"} {country?.name || row.country_code}</p>
+                    <p className="worldcup-podium-country"><CountryFlag country={country} code={row.country_code} size={20} /> {country?.name || row.country_code}</p>
                     <p className="worldcup-podium-score">{row.best_score} pts</p>
                     <p className="worldcup-podium-meta">Niveau {row.level_reached || "-"} • {row.participants || 0} participant(s)</p>
                     <span className={`podium-pack pack-${rank}`}>{WORLD_CUP_PACKS[rank - 1]}</span>
@@ -137,7 +154,7 @@ export default function LeaderboardPage() {
                 <td className="py-2">{isWorldCup ? index + 4 : index + 1}</td>
                 <td className="py-2">
                   {isWorldCup
-                    ? `${findCountryByCode(row.country_code)?.flag || "🏳"} ${findCountryByCode(row.country_code)?.name || row.country_code || "Inconnu"}`
+                    ? <><CountryFlag country={findCountryByCode(row.country_code)} code={row.country_code} size={18} /> {findCountryByCode(row.country_code)?.name || row.country_code || "Inconnu"}</>
                     : (row.username || "Anonyme")}
                 </td>
                 <td className="py-2">{isWorldCup ? row.best_score : row.score}</td>
@@ -153,6 +170,49 @@ export default function LeaderboardPage() {
           </tbody>
         </table>
       </div>
+
+      {isWorldCup && (
+        <section className="card space-y-3 border border-amber-800/20 bg-white/70 p-4">
+          <h2 className="font-title text-xl text-amber-950">Classement joueurs connectes (mode Mondial)</h2>
+          <p className="status-text text-sm">
+            Meilleure performance individuelle par joueur connecte, avec son pays de reference.
+          </p>
+
+          {worldCupPlayers.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-amber-800/20 text-amber-900">
+                    <th className="py-2">#</th>
+                    <th className="py-2">Joueur</th>
+                    <th className="py-2">Pays</th>
+                    <th className="py-2">Meilleur score</th>
+                    <th className="py-2">Niveau max</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {worldCupPlayers.map((player, index) => {
+                    const country = findCountryByCode(player.country_code);
+                    return (
+                      <tr key={`${player.user_id || player.username}-${index}`} className="border-b border-amber-900/10">
+                        <td className="py-2">{index + 1}</td>
+                        <td className="py-2">{player.username || "Joueur"}</td>
+                        <td className="py-2"><CountryFlag country={country} code={player.country_code} size={18} /> {country?.name || player.country_code || "Inconnu"}</td>
+                        <td className="py-2">{player.best_score || 0}</td>
+                        <td className="py-2">{player.level_reached || "-"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="status-text text-sm">
+              Aucun score connecte disponible pour le moment sur le mode Mondial.
+            </p>
+          )}
+        </section>
+      )}
     </section>
   );
 }

@@ -270,6 +270,7 @@ function normalizeCountryCode(code) {
 
 function buildCountryEntry(code) {
   const normalized = normalizeCountryCode(code);
+  const lower = normalized.toLowerCase();
   const name = countryNames?.of(normalized) || normalized;
   const flagColors = COUNTRY_FLAG_COLORS[normalized] || { primary: "#808080", secondary: "#FFFFFF", accent: "#CCCCCC", text: "#FFFFFF" };
   const jerseyIndex = Array.from(normalized).reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % JERSEY_STYLES.length;
@@ -279,6 +280,9 @@ function buildCountryEntry(code) {
     code: normalized,
     name,
     flag: buildFlagEmoji(normalized),
+    flagUrlSvg: `https://flagcdn.com/${lower}.svg`,
+    flagUrlPng: `https://flagcdn.com/w40/${lower}.png`,
+    flagUrl2x: `https://flagcdn.com/w80/${lower}.png`,
     slogan: `Les vraies couleurs du ${name} : representees avec fierté sur chaque partie.`,
     jersey,
     colors: flagColors,

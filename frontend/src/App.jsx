@@ -14,6 +14,7 @@ import FaqPage from "./pages/FaqPage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import WorldCupPage from "./pages/WorldCupPage.jsx";
+import GameplaySettingsPage from "./pages/GameplaySettingsPage.jsx";
 
 // Navigation principale reutilisee par le header desktop et le panneau mobile.
 const publicLinks = [
@@ -21,6 +22,7 @@ const publicLinks = [
   { to: "/play", label: "Jouer", icon: "🀄" },
   { to: "/worldcup", label: "Special Mondial", icon: "⚽", mobileClass: "mobile-link-worldcup" },
   { to: "/leaderboard", label: "Podium", icon: "🏮" },
+  { to: "/gameplay-settings", label: "Reglages Jeu", icon: "🎛" },
   { to: "/faq", label: "FAQ", icon: "🍃" },
   { to: "/legal", label: "RGPD", icon: "📜" }
 ];
@@ -235,6 +237,7 @@ export default function App() {
           <Route path="/play" element={<PlayPage />} />
           <Route path="/worldcup" element={<WorldCupPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/gameplay-settings" element={<GameplaySettingsPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
           <Route path="/invite" element={<InvitePage />} />
