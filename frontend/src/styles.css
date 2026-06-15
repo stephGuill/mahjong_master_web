@@ -1,4 +1,10 @@
 /*
+ * EXPLICATION FICHIER
+ * - Chemin: frontend/src/styles.css
+ * - Role: Definit les styles utilises par l'interface.
+ * - Note: Les sections majeures sont commentees pour faciliter les ajustements UI.
+ */
+/*
   Feuille de style globale de l'application:
   - tokens de couleurs/espacements
   - composants UI reutilisables (cards, boutons, frame lobby)

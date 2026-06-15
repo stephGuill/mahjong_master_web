@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/controllers/gameController.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Controleur de soumission de partie: reception score/niveau/duree depuis le frontend
 // et delegation a la couche modele qui gere la transaction BD complete.
 import { createGame, getWorldCupRegistrations, upsertWorldCupRegistration } from "../models/gameModel.js";

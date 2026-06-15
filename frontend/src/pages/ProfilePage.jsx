@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/ProfilePage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Profil local de session: infos user stockees en localStorage + partage ami par email.
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";

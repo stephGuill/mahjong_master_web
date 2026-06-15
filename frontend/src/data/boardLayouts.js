@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/data/boardLayouts.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Definir les silhouettes de plateaux par niveau via grilles ASCII (# = tuile, . = vide).
 // Chaque groupe de niveaux partage une intention de difficulte et de forme visuelle.
 const BOARD_LAYOUTS = {

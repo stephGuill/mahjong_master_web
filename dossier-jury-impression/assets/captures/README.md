@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: dossier-jury-impression/assets/captures/README.md - Document de reference pour le projet. -->
 # Captures d'ecran - statut reel
 
 Ce dossier contient les captures produites pour le dossier jury PDF.

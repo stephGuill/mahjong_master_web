@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/controllers/authController.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Controleur d'authentification: inscription securisee avec verification email,
 // connexion avec verrou email, lecture profil complet et emission de tokens JWT.
 import bcrypt from "bcryptjs";

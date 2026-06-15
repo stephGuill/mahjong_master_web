@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/PlayPage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Ecran de jeu: encapsule le moteur Mahjong principal.
 import MahjongBoard from "../components/MahjongBoard.jsx";
 

@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/main.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Point d'entree React: branche l'application sur le root HTML et le routeur navigateur.
 import React from "react";
 import ReactDOM from "react-dom/client";

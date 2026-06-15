@@ -1,3 +1,8 @@
+# EXPLICATION FICHIER
+# Chemin: frontend/netlify.toml
+# Role: Configure le deploiement et l'execution de l'application.
+# Note: Cette configuration est commentee pour faciliter l'exploitation.
+
 [build]
   command = "npm run build"
   publish = "dist"

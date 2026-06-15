@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/data/quizQuestions.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Banque locale de questions par niveau; utilisee par le moteur de tuiles quiz.
 // Les questions sont ordonnees par niveau de difficulte croissant pour faciliter le picking.
 export const quizQuestions = [

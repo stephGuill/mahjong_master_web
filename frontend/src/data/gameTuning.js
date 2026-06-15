@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/data/gameTuning.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Reglages d'equilibrage gameplay centralises par profil.
 // Les profils modifient la densite des quiz, les recompenses et les penalites.
 const CASUAL = {

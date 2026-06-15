@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/routes/gameRoutes.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Route de soumission de partie protegee par authentification JWT.
 import { Router } from "express";
 import { getWorldCupRegistrationList, postGame, postWorldCupRegistration } from "../controllers/gameController.js";

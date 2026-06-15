@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/02-cahier-des-charges.md - Document de reference pour le projet. -->
 # Cahier des charges (MVP)
 
 ## Objectifs

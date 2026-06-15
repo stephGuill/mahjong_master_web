@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/components/LogoMark.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Marque visuelle reutilisable sur l'accueil et les sections d'identite.
 // Elle sert de repere graphique stable dans les pages de presentation.
 /**

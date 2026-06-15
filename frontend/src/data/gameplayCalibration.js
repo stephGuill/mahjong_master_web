@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/data/gameplayCalibration.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 export const FEEL_MODE_OPTIONS = [
   { id: "balanced", label: "Equilibre" },
   { id: "arcade", label: "Arcade" },

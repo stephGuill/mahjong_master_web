@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/components/MahjongBoard.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Moteur principal du jeu Mahjong revisite: generation plateau, regles, quiz, aides et progression.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBoardLayout } from "../data/boardLayouts.js";

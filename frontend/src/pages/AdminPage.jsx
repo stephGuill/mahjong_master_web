@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/AdminPage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Console administration: CRUD des questions quiz reserve aux utilisateurs admin.
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../services/api.js";

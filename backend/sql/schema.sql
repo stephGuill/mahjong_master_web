@@ -1,3 +1,8 @@
+-- EXPLICATION FICHIER
+-- Chemin: backend/sql/schema.sql
+-- Role: Definit la structure ou les donnees SQL necessaires a l'application.
+-- Note: Les sections SQL sont annotees pour clarifier leur objectif.
+
 -- Schema MySQL 8+ (compatible phpMyAdmin / MariaDB 10.5+)
 
 CREATE DATABASE IF NOT EXISTS mahjong_master_web

@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/HomePage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Page d'accueil type lobby: navigation, preview gameplay et apercu classement.
 // Le but est de donner une lecture rapide des modes de jeu et des raccourcis.
 import { Link } from "react-router-dom";

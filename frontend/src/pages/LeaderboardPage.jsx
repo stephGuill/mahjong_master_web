@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: frontend/src/pages/LeaderboardPage.jsx
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Affiche le podium distant; fallback local si l'API est indisponible.
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";

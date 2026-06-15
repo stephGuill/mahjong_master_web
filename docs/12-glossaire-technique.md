@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/12-glossaire-technique.md - Document de reference pour le projet. -->
 # 11 - Glossaire technique (niveau debutant)
 
 Ce glossaire explique les termes utilises dans le projet MAHJONG MASTER WEB.

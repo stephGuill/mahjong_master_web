@@ -1,3 +1,9 @@
+/*
+ * EXPLICATION FICHIER
+ * - Chemin: dossier-jury-impression/assets/print.css
+ * - Role: Definit les styles utilises par l'interface.
+ * - Note: Les sections majeures sont commentees pour faciliter les ajustements UI.
+ */
 @page {
   size: A4;
   margin: 2cm 1.8cm 2cm 1.8cm;

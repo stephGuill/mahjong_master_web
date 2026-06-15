@@ -1,3 +1,4 @@
+<!-- EXPLICATION FICHIER: docs/13-glossaire-illustre.md - Document de reference pour le projet. -->
 # 12 - Glossaire illustre (avec exemples du projet)
 
 Objectif: associer chaque notion technique a un extrait reel du code MAHJONG MASTER WEB.

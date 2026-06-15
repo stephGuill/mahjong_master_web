@@ -1,3 +1,9 @@
+/**
+ * EXPLICATION FICHIER:
+ * - Chemin: backend/src/routes/questionRoutes.js
+ * - Role: Contient la logique principale liee a ce module.
+ * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
+ */
 // Routes des questions: lecture ouverte, ecriture reservee aux admins authentifies.
 import { Router } from "express";
 import {
