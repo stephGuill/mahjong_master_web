@@ -10,3 +10,4 @@ frontend/dist/
 coverage
 .vscode
 .DS_Store
+.vercel/

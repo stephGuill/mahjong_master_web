@@ -6,20 +6,24 @@
  */
 // Point d'entree de l'API Express: configuration globale middleware + routes metier.
 import express from "express";
+import { createServer } from "node:http";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
+import { Server as SocketIOServer } from "socket.io";
 import authRoutes from "./routes/authRoutes.js";
 import questionRoutes from "./routes/questionRoutes.js";
 import gameRoutes from "./routes/gameRoutes.js";
 import leaderboardRoutes from "./routes/leaderboardRoutes.js";
 import inviteRoutes from "./routes/inviteRoutes.js";
+import { registerTournamentRealtime } from "./realtime/tournamentHub.js";
 
 dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 4000;
+const httpServer = createServer(app);
 
 // Accepte une liste d'origines separees par virgules pour faciliter les deploiements
 // (ex: Netlify + localhost). Si la liste est vide, on reste permissif en developpement.
@@ -52,6 +56,10 @@ app.use(
   })
 );
 
+app.get("/", (req, res) => {
+  res.json({ ok: true, service: "mahjong-master-web-api", health: "/api/health" });
+});
+
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, service: "mahjong-master-web-api" });
 });
@@ -70,6 +78,20 @@ app.use((err, req, res, next) => {
   res.status(status).json({ message });
 });
 
-app.listen(port, () => {
+const io = new SocketIOServer(httpServer, {
+  cors: {
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Origin non autorisee par Socket.IO"));
+    }
+  }
+});
+
+registerTournamentRealtime(io);
+
+httpServer.listen(port, () => {
   console.log(`API listening on port ${port}`);
 });

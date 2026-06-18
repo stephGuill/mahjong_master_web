@@ -3,7 +3,6 @@
 # Role: Configure le deploiement et l'execution de l'application.
 # Note: Cette configuration est commentee pour faciliter l'exploitation.
 
-version: "3.9"
 services:
   db:
     image: postgres:16-alpine
@@ -12,7 +11,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/sql/schema.postgres.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
@@ -33,7 +32,8 @@ services:
   web:
     build: ./frontend
     environment:
-      VITE_API_URL: http://localhost:4000/api
+      VITE_API_URL: http://api:4000/api
+      VITE_API_PROXY_TARGET: http://api:4000
     ports:
       - "5173:5173"
     depends_on:
