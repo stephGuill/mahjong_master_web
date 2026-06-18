@@ -7,9 +7,6 @@
 // Middlewares de securite: verification JWT puis verification de role.
 import jwt from "jsonwebtoken";
 
-const sessionJwtSecret =
-  process.env.JWT_SECRET || "c3d7e9f4a2b1d6c8e5f7a9b2c4d6e8f0a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d";
-
 /**
  * Verifie la presence/validite d'un JWT Bearer et attache le payload a req.user.
  * @param {import('express').Request & { user?: any }} req
@@ -28,7 +25,7 @@ export function requireAuth(req, res, next) {
 
   try {
     // Si le token est valide, on expose le payload utilisateur a la requete.
-    const payload = jwt.verify(token, sessionJwtSecret);
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.user = payload;
     return next();
   } catch {
