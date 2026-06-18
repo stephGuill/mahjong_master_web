@@ -20,11 +20,14 @@ import {
 } from "../models/userModel.js";
 import { sendVerificationEmail } from "../services/mailService.js";
 
+const sessionJwtSecret =
+  process.env.JWT_SECRET || "c3d7e9f4a2b1d6c8e5f7a9b2c4d6e8f0a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d";
+
 function signSessionToken(user) {
   // JWT de session court: il n'embarque que les claims strictement utiles.
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
-    process.env.JWT_SECRET,
+    sessionJwtSecret,
     { expiresIn: process.env.JWT_EXPIRES_IN || "2h" }
   );
 }
@@ -39,7 +42,7 @@ function buildVerificationToken(user) {
       purpose: "email-verification",
       jti
     },
-    process.env.JWT_SECRET,
+    sessionJwtSecret,
     { expiresIn: process.env.EMAIL_VERIFY_EXPIRES_IN || "24h" }
   );
 

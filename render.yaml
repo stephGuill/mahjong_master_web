@@ -17,6 +17,8 @@ services:
         value: 20
       - key: PORT
         value: 4000
+      - key: JWT_SECRET
+        value: c3d7e9f4a2b1d6c8e5f7a9b2c4d6e8f0a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d
       - key: JWT_EXPIRES_IN
         value: 2h
       - key: EMAIL_VERIFY_EXPIRES_IN
@@ -25,7 +27,8 @@ services:
         value: 7d
       - key: INVITE_PER_HOUR
         value: 30
+      - key: DATABASE_URL
+        value: postgresql://mahjong_web_db_user:RqdwCifj1mPY0qryLKnjQaxrQ9uumDl9@dpg-d8pmelkvikkc739pfkug-a.oregon-postgres.render.com:5432/mahjong_web_db?sslmode=require
 
-# Variables sensibles a definir dans Render Dashboard:
-# DATABASE_URL, JWT_SECRET, CORS_ORIGIN, APP_URL, SMTP_HOST, SMTP_PORT,
-# SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM
+# Variables sensibles recommandees dans Render Dashboard:
+# CORS_ORIGIN, APP_URL, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM

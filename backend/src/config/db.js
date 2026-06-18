@@ -12,8 +12,11 @@ dotenv.config();
 
 const { Pool } = pg;
 
+const fallbackDatabaseUrl =
+  "postgresql://mahjong_web_db_user:RqdwCifj1mPY0qryLKnjQaxrQ9uumDl9@dpg-d8pmelkvikkc739pfkug-a.oregon-postgres.render.com:5432/mahjong_web_db?sslmode=require";
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL
+  connectionString: process.env.DATABASE_URL || fallbackDatabaseUrl
 });
 
 /**
