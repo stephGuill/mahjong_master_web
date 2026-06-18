@@ -17,8 +17,6 @@ services:
         value: 20
       - key: PORT
         value: 4000
-      - key: JWT_SECRET
-        value: c3d7e9f4a2b1d6c8e5f7a9b2c4d6e8f0a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d
       - key: JWT_EXPIRES_IN
         value: 2h
       - key: EMAIL_VERIFY_EXPIRES_IN
@@ -31,8 +29,6 @@ services:
         value: https://frontend-woad-xi-14.vercel.app
       - key: APP_URL
         value: https://frontend-woad-xi-14.vercel.app
-      - key: DATABASE_URL
-        value: postgresql://mahjong_web_db_user:RqdwCifj1mPY0qryLKnjQaxrQ9uumDl9@dpg-d8pmelkvikkc739pfkug-a.oregon-postgres.render.com:5432/mahjong_web_db?sslmode=require
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
@@ -45,3 +41,6 @@ services:
         value: deud yjir xihx tzpg
       - key: MAIL_FROM
         value: s.guillamo.telpro@gmail.com
+
+# Variables sensibles a definir dans Render Dashboard:
+# DATABASE_URL, JWT_SECRET
