@@ -42,5 +42,6 @@ services:
       - key: MAIL_FROM
         value: s.guillamo.telpro@gmail.com
 
-# Variables sensibles a definir dans Render Dashboard:
-# DATABASE_URL, JWT_SECRET
+# Variables sensibles recommandees dans Render Dashboard:
+# DATABASE_URL, JWT_SECRET, CORS_ORIGIN, APP_URL, SMTP_HOST, SMTP_PORT,
+# SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM
