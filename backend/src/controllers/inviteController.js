@@ -24,7 +24,7 @@ function isFallbackDevEnabled() {
 }
 
 function isSmtpTransportError(error) {
-  return ["EAUTH", "ETIMEDOUT", "ESOCKET", "ECONNECTION"].includes(error?.code);
+  return ["EAUTH", "ETIMEDOUT", "ESOCKET", "ECONNECTION", "SMTP_NOT_CONFIGURED"].includes(error?.code);
 }
 
 function normalizeEmails(input) {
@@ -193,6 +193,12 @@ export async function sendInvites(req, res, next) {
     if (error?.code === "ETIMEDOUT" || error?.code === "ESOCKET" || error?.code === "ECONNECTION") {
       return res.status(502).json({
         message: "Echec SMTP: serveur mail injoignable. Verifie SMTP_HOST/SMTP_PORT/SMTP_SECURE."
+      });
+    }
+
+    if (error?.code === "SMTP_NOT_CONFIGURED") {
+      return res.status(502).json({
+        message: "Echec SMTP: configuration manquante en production. Verifie SMTP_HOST, SMTP_USER, SMTP_PASS et MAIL_FROM."
       });
     }
 
