@@ -793,7 +793,13 @@ function buildBalanceForPhase(base, profileId) {
  * Composant principal du plateau Mahjong interactif.
  * @returns {JSX.Element}
  */
-export default function MahjongBoard({ gameMode = "online", theme = "classic", country = null, themeVars = undefined }) {
+export default function MahjongBoard({
+  gameMode = "online",
+  theme = "classic",
+  country = null,
+  themeVars = undefined,
+  onTournamentProgress = undefined
+}) {
   // Etats de partie: progression, score, aides, historique et UI contextuelle.
   const initialPlayState = getInitialPlayState();
   const isWorldCupMode = theme === "worldcup" || String(gameMode).startsWith("wc_");
@@ -971,6 +977,14 @@ export default function MahjongBoard({ gameMode = "online", theme = "classic", c
   useEffect(() => {
     localStorage.setItem("mmw_feel_mode", feelMode);
   }, [feelMode]);
+
+  useEffect(() => {
+    if (typeof onTournamentProgress !== "function") {
+      return;
+    }
+
+    onTournamentProgress({ score, level });
+  }, [level, onTournamentProgress, score]);
 
   useEffect(() => {
     function refreshCalibrationOverrides() {

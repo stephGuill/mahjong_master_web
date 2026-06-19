@@ -107,6 +107,7 @@ export async function register(req, res, next) {
 
     // En prod envoi SMTP, en local fallback log du lien de verification.
     let emailDeliveryFailed = false;
+    let emailDeliveryIssueCode = null;
     try {
       await sendVerificationEmail({
         to: user.email,
@@ -115,6 +116,7 @@ export async function register(req, res, next) {
       });
     } catch (mailError) {
       emailDeliveryFailed = true;
+      emailDeliveryIssueCode = mailError?.code || "UNKNOWN";
       console.error("[auth.register] Email delivery failed:", mailError?.message || mailError);
       console.log("[mail-dev] Verification URL:", verifyUrl);
     }
@@ -123,10 +125,13 @@ export async function register(req, res, next) {
     // Le frontend doit inviter l'utilisateur a verifier son email.
     return res.status(201).json({
       message: emailDeliveryFailed
-        ? "Inscription reussie, mais l'email n'a pas pu etre envoye. Utilise le lien de verification en log serveur."
+        ? emailDeliveryIssueCode === "SMTP_NOT_CONFIGURED"
+          ? "Inscription reussie, mais l'email n'a pas pu etre envoye (SMTP non configure). Contacte l'administrateur."
+          : "Inscription reussie, mais l'email n'a pas pu etre envoye. Utilise le lien de verification en log serveur."
         : "Inscription reussie. Verifie ton email pour activer ton compte.",
       emailVerificationRequired: true,
-      emailDeliveryFailed
+      emailDeliveryFailed,
+      emailDeliveryIssueCode
     });
   } catch (error) {
     if (error?.code === "23505") {
@@ -286,6 +291,12 @@ export async function resendVerification(req, res, next) {
     if (error?.code === "ETIMEDOUT" || error?.code === "ESOCKET" || error?.code === "ECONNECTION") {
       return res.status(502).json({
         message: "Echec SMTP: serveur mail injoignable. Verifie SMTP_HOST/SMTP_PORT/SMTP_SECURE."
+      });
+    }
+
+    if (error?.code === "SMTP_NOT_CONFIGURED") {
+      return res.status(502).json({
+        message: "Echec SMTP: configuration manquante en production. Verifie SMTP_HOST, SMTP_USER, SMTP_PASS et MAIL_FROM."
       });
     }
 
