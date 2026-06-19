@@ -8,6 +8,7 @@
     "dev": "npm run dev --workspace backend",
     "start": "npm run start --workspace backend",
     "vercel-install": "npm install --prefix frontend",
-    "vercel-build": "npm run build --prefix frontend"
+    "vercel-build": "npm run build --prefix frontend",
+    "smoke:realtime:prod": "node scripts/smoke-realtime-prod.mjs"
   }
 }
