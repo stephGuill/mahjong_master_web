@@ -21,6 +21,9 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 - Classement (podium)
 - FAQ et page RGPD
 - Backend MVC + CRUD questions (admin)
+- Salon tournoi multijoueur en temps reel (Socket.IO)
+- Salle securisee par code prive (creation / rejoindre)
+- Roue de la joie (bonus score live) et roue de la honte (penalite score live)
 
 ## Arborescence
 
@@ -70,6 +73,28 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 - Frontend: <http://localhost:5173>
 - API: <http://localhost:4000/api/health>
 
+## Lancer le tournoi multijoueurs
+
+1) Ouvrir le front: <http://localhost:5173> (local) ou URL Vercel (prod).
+
+2) Aller sur la page Jouer:
+
+- Le bloc "Salon tournoi multijoueur" affiche la presence live.
+- Bouton "Creer une salle" -> genere un code de salle privee (ex: salle-abc123).
+- Champ "Salle securisee" + bouton "Rejoindre la salle" -> permet de rejoindre la meme room entre amis.
+- Bouton "Salon public" -> revient dans `worldcup-lobby`.
+
+3) Pendant la partie:
+
+- La progression Mahjong met a jour score/niveau en temps reel dans le lobby.
+- "Roue de la joie" applique un bonus live.
+- "Roue de la honte" applique une penalite live.
+
+4) Verification rapide en prod (realtime):
+
+- `npm run smoke:realtime:prod`
+- Le resultat attendu contient `SMOKE_OK`.
+
 ## Seed admin
 
 - Email: <admin@mahjong-master-web.local>
@@ -88,6 +113,31 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 - DELETE /api/questions/:id (admin)
 - POST /api/games (auth)
 - GET /api/leaderboard
+- Socket.IO: /socket.io (events tournoi: `tournament:join`, `tournament:score:update`, `tournament:state`, `tournament:leave`)
+
+## Diagnostic email (inscription / invitation)
+
+Le backend renvoie maintenant des erreurs explicites en production si SMTP manque.
+
+Symptomes testes en prod:
+
+- Inscription: `emailDeliveryFailed=true` + `emailDeliveryIssueCode=SMTP_NOT_CONFIGURED`
+- Invitation: HTTP 502 avec message SMTP configuration manquante
+
+Variables obligatoires cote backend (Render / prod):
+
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+- `SMTP_USER`
+- `SMTP_PASS`
+- `MAIL_FROM`
+
+Apres modification des variables:
+
+1) Redemarrer/deployer l'API.
+2) Retester `POST /api/auth/register`.
+3) Retester `POST /api/invites/send` (auth requis).
 
 ## Base de donnees
 
@@ -116,6 +166,11 @@ Voir dossier docs/:
 ## Deploiement Gratuit Propre (Sans Interstitiel)
 
 ### Option recommandee: Backend Render + Frontend Netlify
+
+Note actuelle projet: le front est aussi deployee sur Vercel.
+
+- Front prod: <https://frontend-woad-xi-14.vercel.app>
+- API prod: <https://mahjong-master-api.onrender.com/api/health>
 
 1. Backend sur Render (free)
 
