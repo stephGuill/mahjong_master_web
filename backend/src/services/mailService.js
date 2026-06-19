@@ -6,6 +6,10 @@
  */
 import nodemailer from "nodemailer";
 
+function isProductionRuntime() {
+  return String(process.env.NODE_ENV || "").toLowerCase() === "production";
+}
+
 function buildTransport() {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
@@ -33,7 +37,7 @@ function buildTransport() {
  */
 export async function sendVerificationEmail({ to, username, verifyUrl }) {
   const transport = buildTransport();
-  const from = process.env.MAIL_FROM || "no-reply@mahjong-master-web.local";
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER || "no-reply@mahjong-master-web.local";
   const subject = "Confirme ton inscription - Mahjong Master Web";
   const text = [
     `Bonjour ${username},`,
@@ -54,6 +58,11 @@ export async function sendVerificationEmail({ to, username, verifyUrl }) {
   `;
 
   if (!transport) {
+    if (isProductionRuntime()) {
+      const error = new Error("SMTP non configure en production");
+      error.code = "SMTP_NOT_CONFIGURED";
+      throw error;
+    }
     console.log("[mail-dev] Verification URL:", verifyUrl);
     return;
   }
@@ -81,7 +90,7 @@ export async function sendFriendInviteEmail({
   eventCountryCode = null
 }) {
   const transport = buildTransport();
-  const from = process.env.MAIL_FROM || "no-reply@mahjong-master-web.local";
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER || "no-reply@mahjong-master-web.local";
   const isWorldCup = eventCode === "worldcup";
   const worldCupTag = isWorldCup ? ` - Special Mondial ${eventCountryCode || ""}`.trim() : "";
   const subject = isWorldCup
@@ -112,6 +121,11 @@ export async function sendFriendInviteEmail({
   `;
 
   if (!transport) {
+    if (isProductionRuntime()) {
+      const error = new Error("SMTP non configure en production");
+      error.code = "SMTP_NOT_CONFIGURED";
+      throw error;
+    }
     console.log("[mail-dev] Friend invite URL:", inviteUrl);
     return;
   }
