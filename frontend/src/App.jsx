@@ -26,6 +26,7 @@ import GameplaySettingsPage from "./pages/GameplaySettingsPage.jsx";
 const publicLinks = [
   { to: "/", label: "Accueil", icon: "⛩" },
   { to: "/play", label: "Jouer", icon: "🀄" },
+  { to: "/tournament", label: "Tournoi", icon: "🏆" },
   { to: "/worldcup", label: "Special Mondial", icon: "⚽", mobileClass: "mobile-link-worldcup" },
   { to: "/leaderboard", label: "Podium", icon: "🏮" },
   { to: "/gameplay-settings", label: "Reglages Jeu", icon: "🎛" },
@@ -241,6 +242,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<PlayPage />} />
+          <Route path="/tournament" element={<PlayPage />} />
           <Route path="/worldcup" element={<WorldCupPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/gameplay-settings" element={<GameplaySettingsPage />} />
