@@ -9,6 +9,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://frontend-woad-xi-14.vercel.app/" />
     <title>Mahjong Master Web</title>
+    <script>
+      // Applique le mode nuit immediatement pour eviter le flash au chargement.
+      if (localStorage.getItem("mmw_dark_mode") === "1") {
+        document.body.classList.add("dark");
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -4,12 +4,33 @@
  * - Role: Contient la logique principale liee a ce module.
  * - Note: Les commentaires dans ce fichier decrivent les blocs importants pour faciliter la maintenance.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import MahjongBoard from "../components/MahjongBoard.jsx";
 import CountryFlag from "../components/CountryFlag.jsx";
 import { WORLD_CUP_COUNTRIES, findCountryByCode, normalizeCountryCode } from "../data/worldCupCountries.js";
 import { apiFetch } from "../services/api.js";
+import { getTournamentSocket } from "../services/tournamentSocket.js";
+
+const WC_PUBLIC_LOBBY = "worldcup-lobby";
+
+function sanitizeRoomId(value) {
+  const clean = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "")
+    .slice(0, 40);
+  return clean || WC_PUBLIC_LOBBY;
+}
+
+function generateWcRoomCode() {
+  const seed = Math.random().toString(36).slice(2, 8);
+  return `wc-${seed}`;
+}
+
+function readStoredWcRoomId() {
+  return sanitizeRoomId(localStorage.getItem("mmw_wc_room") || WC_PUBLIC_LOBBY);
+}
 
 function getStoredCountryCode() {
   const value = localStorage.getItem("mmw_worldcup_country") || "";
@@ -47,6 +68,18 @@ export default function WorldCupPage() {
   const [registrations, setRegistrations] = useState([]);
   const [registrationStatus, setRegistrationStatus] = useState("");
   const isAuthenticated = Boolean(localStorage.getItem("mmw_token"));
+  const [wcRoomDraft, setWcRoomDraft] = useState(() => readStoredWcRoomId());
+  const [activeWcRoom, setActiveWcRoom] = useState(() => readStoredWcRoomId());
+  const [roomMessage, setRoomMessage] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [wcLobby, setWcLobby] = useState({ connected: false, onlineCount: 0, players: [] });
+  const [wcBoardScore, setWcBoardScore] = useState(0);
+  const [wcBoardLevel, setWcBoardLevel] = useState(1);
+  const wcScoreRef = useRef(0);
+  const wcLevelRef = useRef(1);
+
+  useEffect(() => { wcScoreRef.current = wcBoardScore; }, [wcBoardScore]);
+  useEffect(() => { wcLevelRef.current = wcBoardLevel; }, [wcBoardLevel]);
   const selectedCountry = useMemo(() => findCountryByCode(countryCode), [countryCode]);
   const registeredTeam = useMemo(() => findCountryByCode(registeredTeamCode), [registeredTeamCode]);
   const localRegistration = useMemo(() => getStoredRegistration(), [registeredTeamCode]);
@@ -152,6 +185,108 @@ export default function WorldCupPage() {
       active = false;
     };
   }, []);
+
+  function applyWcRoomChange(nextRoomId) {
+    const sanitized = sanitizeRoomId(nextRoomId);
+    localStorage.setItem("mmw_wc_room", sanitized);
+    setWcRoomDraft(sanitized);
+    setActiveWcRoom(sanitized);
+  }
+
+  function createWcPrivateRoom() {
+    const next = generateWcRoomCode();
+    applyWcRoomChange(next);
+    setRoomMessage(`Salle privee WorldCup creee: ${next}. Partage ce code a tes amis.`);
+    setCopied(false);
+  }
+
+  function joinWcRoomFromDraft(event) {
+    event.preventDefault();
+    applyWcRoomChange(wcRoomDraft);
+    setRoomMessage(`Connexion a la salle WorldCup ${sanitizeRoomId(wcRoomDraft)}...`);
+  }
+
+  function useWcPublicLobby() {
+    applyWcRoomChange(WC_PUBLIC_LOBBY);
+    setRoomMessage("Retour dans le salon WorldCup public.");
+  }
+
+  function copyRoomCode() {
+    navigator.clipboard.writeText(activeWcRoom).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {
+      setRoomMessage(`Code de la salle: ${activeWcRoom}`);
+    });
+  }
+
+  const wcIdentity = useMemo(() => {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("mmw_user") || "null");
+      return {
+        playerName: storedUser?.username || storedUser?.email || "Invite",
+        countryCode: countryCode || ""
+      };
+    } catch {
+      return { playerName: "Invite", countryCode: "" };
+    }
+  }, [countryCode]);
+
+  useEffect(() => {
+    const socket = getTournamentSocket();
+
+    function handleConnect() {
+      setWcLobby((prev) => ({ ...prev, connected: true }));
+      socket.emit("tournament:join", {
+        roomId: activeWcRoom,
+        playerName: wcIdentity.playerName,
+        countryCode: wcIdentity.countryCode,
+        score: wcScoreRef.current,
+        levelReached: wcLevelRef.current
+      });
+    }
+
+    function handleDisconnect() {
+      setWcLobby((prev) => ({ ...prev, connected: false }));
+    }
+
+    function handleState(nextState) {
+      setWcLobby({
+        connected: socket.connected,
+        onlineCount: nextState?.onlineCount || 0,
+        players: Array.isArray(nextState?.players) ? nextState.players : []
+      });
+    }
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("tournament:state", handleState);
+
+    if (socket.connected) {
+      handleConnect();
+    }
+
+    return () => {
+      socket.emit("tournament:leave", { roomId: activeWcRoom });
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("tournament:state", handleState);
+    };
+  }, [activeWcRoom, wcIdentity.countryCode, wcIdentity.playerName]);
+
+  useEffect(() => {
+    const socket = getTournamentSocket();
+    if (!socket.connected) {
+      return;
+    }
+
+    socket.emit("tournament:score:update", {
+      playerName: wcIdentity.playerName,
+      countryCode: wcIdentity.countryCode,
+      score: wcBoardScore,
+      levelReached: wcBoardLevel
+    });
+  }, [wcBoardLevel, wcBoardScore, wcIdentity.countryCode, wcIdentity.playerName]);
 
   return (
     <section className="space-y-4 worldcup-page-shell">
@@ -308,6 +443,72 @@ export default function WorldCupPage() {
         </div>
       </article>
 
+      <article className="card">
+        <h2 className="section-title">Salle WorldCup privee</h2>
+        <p className="status-text text-sm">
+          Cree une salle privee et partage le code a tes amis pour jouer ensemble en mode Mondial.
+          Presence: {wcLobby.connected ? "connecte" : "hors ligne"} — {wcLobby.onlineCount} joueur(s).
+        </p>
+
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <form className="grid gap-2" onSubmit={joinWcRoomFromDraft}>
+            <label className="text-sm font-semibold text-amber-950" htmlFor="wc-room-code">
+              Code de la salle WorldCup
+            </label>
+            <input
+              id="wc-room-code"
+              className="input-field"
+              value={wcRoomDraft}
+              onChange={(event) => setWcRoomDraft(event.target.value)}
+              placeholder="ex: wc-abc123"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-primary" type="submit">Rejoindre</button>
+              <button className="btn-ghost" type="button" onClick={createWcPrivateRoom}>Creer une salle</button>
+              <button className="btn-ghost" type="button" onClick={useWcPublicLobby}>Salon public</button>
+            </div>
+          </form>
+
+          <div className="rounded-2xl border border-amber-800/20 bg-amber-50/70 p-3">
+            <p className="font-semibold text-amber-950">Salle active</p>
+            <p className="status-text mt-1 text-sm">
+              Code: <strong>{activeWcRoom}</strong>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button className="btn-ghost" type="button" onClick={copyRoomCode}>
+                {copied ? "Copie !" : "Copier le code"}
+              </button>
+            </div>
+            {roomMessage && <p className="status-text mt-2 text-sm">{roomMessage}</p>}
+          </div>
+        </div>
+
+        {wcLobby.players.length > 0 && (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-amber-200 text-amber-900">
+                  <th className="py-2">Joueur</th>
+                  <th className="py-2">Pays</th>
+                  <th className="py-2">Score</th>
+                  <th className="py-2">Niveau</th>
+                </tr>
+              </thead>
+              <tbody>
+                {wcLobby.players.map((player) => (
+                  <tr key={`${player.playerName}-${player.joinedAt}`} className="border-b border-amber-100">
+                    <td className="py-2">{player.playerName}</td>
+                    <td className="py-2">{player.countryCode || "-"}</td>
+                    <td className="py-2">{player.score || 0}</td>
+                    <td className="py-2">{player.levelReached || 1}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </article>
+
       {!selectedCountry && (
         <article className="card">
           <p className="status-text">Selectionne un pays pour lancer la partie speciale Mondial.</p>
@@ -320,6 +521,10 @@ export default function WorldCupPage() {
           theme="worldcup"
           country={selectedCountry}
           themeVars={boardThemeVars}
+          onTournamentProgress={({ score, level }) => {
+            setWcBoardScore(Number(score || 0));
+            setWcBoardLevel(Number(level || 1));
+          }}
         />
       )}
     </section>

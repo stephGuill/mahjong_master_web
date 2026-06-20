@@ -130,7 +130,18 @@ export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(Boolean(localStorage.getItem("mmw_token")));
   const [userRole, setUserRole] = useState(readStoredRole());
+  const [isDark, setIsDark] = useState(() => localStorage.getItem("mmw_dark_mode") === "1");
   const location = useLocation();
+
+  useEffect(() => {
+    if (isDark) {
+      document.body.classList.add("dark");
+      localStorage.setItem("mmw_dark_mode", "1");
+    } else {
+      document.body.classList.remove("dark");
+      localStorage.setItem("mmw_dark_mode", "0");
+    }
+  }, [isDark]);
 
   const links = [
     ...publicLinks,
@@ -198,6 +209,15 @@ export default function App() {
                 {item.label}
               </NavLink>
             ))}
+            <button
+              type="button"
+              className="dark-mode-toggle"
+              onClick={() => setIsDark((prev) => !prev)}
+              aria-label={isDark ? "Passer en mode clair" : "Passer en mode nuit"}
+              title={isDark ? "Mode clair" : "Mode nuit"}
+            >
+              {isDark ? "☀️ Clair" : "🌙 Nuit"}
+            </button>
           </nav>
         </div>
       </header>
@@ -231,6 +251,16 @@ export default function App() {
                   <span className="mobile-link-label">{item.label}</span>
                 </NavLink>
               ))}
+              <button
+                type="button"
+                className="mobile-link"
+                aria-label={isDark ? "Mode clair" : "Mode nuit"}
+                title={isDark ? "Mode clair" : "Mode nuit"}
+                onClick={() => setIsDark((prev) => !prev)}
+              >
+                <span className="mobile-link-icon" aria-hidden="true">{isDark ? "☀️" : "🌙"}</span>
+                <span className="mobile-link-label">{isDark ? "Clair" : "Nuit"}</span>
+              </button>
             </nav>
           </aside>
         </div>
