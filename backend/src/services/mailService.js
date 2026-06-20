@@ -10,6 +10,51 @@ function isProductionRuntime() {
   return String(process.env.NODE_ENV || "").toLowerCase() === "production";
 }
 
+// ─── Brevo HTTP API (contourne les restrictions SMTP sur Render Free) ──────────
+
+function isBrevoHttpApiConfigured() {
+  return Boolean(process.env.BREVO_API_KEY);
+}
+
+/**
+ * Envoie un email via l'API HTTP Brevo (v3).
+ * Necessite uniquement BREVO_API_KEY et MAIL_FROM.
+ * Fonctionne sur Render Free (port 443 jamais bloque, contrairement a SMTP 587/465).
+ */
+async function sendViaBrevoApi({ from, to, subject, text, html }) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const body = {
+    sender: { email: from },
+    to: [{ email: to }],
+    subject,
+    textContent: text,
+    htmlContent: html
+  };
+
+  const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": apiKey
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const errBody = await resp.text();
+    const err = new Error(`Brevo API error ${resp.status}: ${errBody}`);
+    // Mappe les codes HTTP Brevo sur les codes d'erreur attendus par les controleurs.
+    if (resp.status === 401 || resp.status === 403) {
+      err.code = "EAUTH";
+    } else if (resp.status >= 500) {
+      err.code = "ECONNECTION";
+    }
+    throw err;
+  }
+}
+
+// ─── SMTP classique via nodemailer (dev local ou hors Render) ─────────────────
+
 function buildTransport() {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
@@ -79,14 +124,43 @@ async function sendMailWithFailover(primaryTransport, message) {
   }
 }
 
+// ─── Dispatcher principal ─────────────────────────────────────────────────────
+
+/**
+ * Envoie un email via Brevo API (si BREVO_API_KEY est defini) ou SMTP (fallback).
+ * En dev sans aucune config mail, logue le lien en console.
+ */
+async function dispatchMail({ from, to, subject, text, html }) {
+  // Priorite 1: API HTTP Brevo (recommande pour Render, aucun port bloque).
+  if (isBrevoHttpApiConfigured()) {
+    await sendViaBrevoApi({ from, to, subject, text, html });
+    return;
+  }
+
+  // Priorite 2: SMTP classique (dev local, ou environnement sans restriction de port).
+  const transport = buildTransport();
+  if (transport) {
+    await sendMailWithFailover(transport, { from, to, subject, text, html });
+    return;
+  }
+
+  // Priorite 3: Aucune config mail — mode dev uniquement.
+  if (isProductionRuntime()) {
+    const error = new Error("SMTP non configure en production");
+    error.code = "SMTP_NOT_CONFIGURED";
+    throw error;
+  }
+  // Pas de throw: le callsite gere le log du lien.
+}
+
 /**
  * Envoie un email de verification de compte.
- * Si SMTP n'est pas configure, le lien est loggue pour les environnements locaux.
+ * Utilise l'API HTTP Brevo si BREVO_API_KEY est defini (recommande sur Render).
+ * Sinon SMTP classique, sinon log dev.
  * @param {{to:string, username:string, verifyUrl:string}} params
  * @returns {Promise<void>}
  */
 export async function sendVerificationEmail({ to, username, verifyUrl }) {
-  const transport = buildTransport();
   const from = process.env.MAIL_FROM || process.env.SMTP_USER || "no-reply@mahjong-master-web.local";
   const subject = "Confirme ton inscription - Mahjong Master Web";
   const text = [
@@ -107,7 +181,8 @@ export async function sendVerificationEmail({ to, username, verifyUrl }) {
     <p>Si tu n'es pas a l'origine de cette demande, ignore cet email.</p>
   `;
 
-  if (!transport) {
+  const noConfig = !isBrevoHttpApiConfigured() && !buildTransport();
+  if (noConfig) {
     if (isProductionRuntime()) {
       const error = new Error("SMTP non configure en production");
       error.code = "SMTP_NOT_CONFIGURED";
@@ -117,17 +192,12 @@ export async function sendVerificationEmail({ to, username, verifyUrl }) {
     return;
   }
 
-  await sendMailWithFailover(transport, {
-    from,
-    to,
-    subject,
-    text,
-    html
-  });
+  await dispatchMail({ from, to, subject, text, html });
 }
 
 /**
  * Envoie un email d'invitation de test a un ami.
+ * Utilise l'API HTTP Brevo si BREVO_API_KEY est defini (recommande sur Render).
  * @param {{to:string, senderName:string, inviteUrl:string, inviteMessage?:string, eventCode?:string|null, eventCountryCode?:string|null}} params
  * @returns {Promise<void>}
  */
@@ -139,7 +209,6 @@ export async function sendFriendInviteEmail({
   eventCode = null,
   eventCountryCode = null
 }) {
-  const transport = buildTransport();
   const from = process.env.MAIL_FROM || process.env.SMTP_USER || "no-reply@mahjong-master-web.local";
   const isWorldCup = eventCode === "worldcup";
   const worldCupTag = isWorldCup ? ` - Special Mondial ${eventCountryCode || ""}`.trim() : "";
@@ -170,7 +239,8 @@ export async function sendFriendInviteEmail({
     <p>Ce lien expire automatiquement. Ne partage pas ce lien publiquement.</p>
   `;
 
-  if (!transport) {
+  const noConfig = !isBrevoHttpApiConfigured() && !buildTransport();
+  if (noConfig) {
     if (isProductionRuntime()) {
       const error = new Error("SMTP non configure en production");
       error.code = "SMTP_NOT_CONFIGURED";
@@ -180,11 +250,5 @@ export async function sendFriendInviteEmail({
     return;
   }
 
-  await sendMailWithFailover(transport, {
-    from,
-    to,
-    subject,
-    text,
-    html
-  });
+  await dispatchMail({ from, to, subject, text, html });
 }

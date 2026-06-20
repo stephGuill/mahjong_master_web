@@ -20,6 +20,10 @@ import {
 } from "../models/userModel.js";
 import { sendVerificationEmail } from "../services/mailService.js";
 
+function isVerificationFallbackEnabled() {
+  return String(process.env.ALLOW_VERIFICATION_LINK_IN_RESPONSE || "false") === "true";
+}
+
 function signSessionToken(user) {
   // JWT de session court: il n'embarque que les claims strictement utiles.
   return jwt.sign(
@@ -108,6 +112,7 @@ export async function register(req, res, next) {
     // En prod envoi SMTP, en local fallback log du lien de verification.
     let emailDeliveryFailed = false;
     let emailDeliveryIssueCode = null;
+    let verificationUrlFallback = null;
     try {
       await sendVerificationEmail({
         to: user.email,
@@ -119,6 +124,9 @@ export async function register(req, res, next) {
       emailDeliveryIssueCode = mailError?.code || "UNKNOWN";
       console.error("[auth.register] Email delivery failed:", mailError?.message || mailError);
       console.log("[mail-dev] Verification URL:", verifyUrl);
+      if (isVerificationFallbackEnabled()) {
+        verificationUrlFallback = verifyUrl;
+      }
     }
 
     // On ne renvoie PAS de token de session ici: le compte n'est pas encore actif.
@@ -131,7 +139,8 @@ export async function register(req, res, next) {
         : "Inscription reussie. Verifie ton email pour activer ton compte.",
       emailVerificationRequired: true,
       emailDeliveryFailed,
-      emailDeliveryIssueCode
+      emailDeliveryIssueCode,
+      verificationUrl: verificationUrlFallback
     });
   } catch (error) {
     if (error?.code === "23505") {
@@ -272,14 +281,33 @@ export async function resendVerification(req, res, next) {
     const appUrl = process.env.APP_URL || "http://localhost:5173";
     const verifyUrl = `${appUrl}/auth/verify-email?token=${encodeURIComponent(token)}`;
 
-    await sendVerificationEmail({
-      to: user.email,
-      username: user.username,
-      verifyUrl
-    });
+    let emailDeliveryFailed = false;
+    let emailDeliveryIssueCode = null;
+    let verificationUrlFallback = null;
+
+    try {
+      await sendVerificationEmail({
+        to: user.email,
+        username: user.username,
+        verifyUrl
+      });
+    } catch (mailError) {
+      emailDeliveryFailed = true;
+      emailDeliveryIssueCode = mailError?.code || "UNKNOWN";
+      console.error("[auth.resendVerification] Email delivery failed:", mailError?.message || mailError);
+      console.log("[mail-dev] Verification URL:", verifyUrl);
+      if (isVerificationFallbackEnabled()) {
+        verificationUrlFallback = verifyUrl;
+      }
+    }
 
     return res.status(200).json({
-      message: "Email de verification renvoye. Verifie ta boite de reception."
+      message: emailDeliveryFailed
+        ? "Le renvoi d'email a echoue. Utilise le lien de verification alternatif fourni."
+        : "Email de verification renvoye. Verifie ta boite de reception.",
+      emailDeliveryFailed,
+      emailDeliveryIssueCode,
+      verificationUrl: verificationUrlFallback
     });
   } catch (error) {
     if (error?.code === "EAUTH") {

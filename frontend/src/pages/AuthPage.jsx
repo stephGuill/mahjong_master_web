@@ -18,6 +18,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [status, setStatus] = useState("");
+  const [verificationUrlFallback, setVerificationUrlFallback] = useState("");
   const [isResendingVerification, setIsResendingVerification] = useState(false);
   const [connectedUser, setConnectedUser] = useState(() => {
     try {
@@ -69,6 +70,7 @@ export default function AuthPage() {
   async function onSubmit(event) {
     event.preventDefault();
     setStatus("Chargement...");
+    setVerificationUrlFallback("");
 
     try {
       // Selection endpoint/payload selon le mode courant (login ou register).
@@ -93,6 +95,9 @@ export default function AuthPage() {
         navigate("/profile");
       } else {
         setStatus(data.message || "Compte cree. Confirme ton email puis connecte-toi.");
+        if (data?.verificationUrl) {
+          setVerificationUrlFallback(String(data.verificationUrl));
+        }
         setMode("login");
       }
     } catch (error) {
@@ -109,6 +114,7 @@ export default function AuthPage() {
 
     setIsResendingVerification(true);
     setStatus("Envoi du nouvel email de verification...");
+    setVerificationUrlFallback("");
 
     try {
       const data = await apiFetch("/auth/resend-verification", {
@@ -116,6 +122,9 @@ export default function AuthPage() {
         body: JSON.stringify({ email })
       });
       setStatus(data?.message || "Email de verification renvoye.");
+      if (data?.verificationUrl) {
+        setVerificationUrlFallback(String(data.verificationUrl));
+      }
     } catch (error) {
       setStatus(error.message);
     } finally {
@@ -225,6 +234,20 @@ export default function AuthPage() {
       </div>
 
       {status && <p className="status-text text-sm">{status}</p>}
+
+      {verificationUrlFallback && (
+        <div className="rounded-2xl border border-amber-800/25 bg-white/70 p-3 text-sm">
+          <p className="status-text mb-2 text-xs">
+            Lien de verification alternatif (mode secours):
+          </p>
+          <a
+            className="btn-primary inline-block text-center"
+            href={verificationUrlFallback}
+          >
+            Verifier mon email maintenant
+          </a>
+        </div>
+      )}
     </section>
   );
 }
