@@ -199,11 +199,7 @@ export default function App() {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `rounded-full px-3 py-1.5 transition ${
-                    isActive
-                      ? "bg-amber-300 text-amber-950"
-                      : "border border-amber-200/40 bg-black/15 text-amber-50 hover:bg-black/30"
-                  }`
+                  `top-nav-link rounded-full px-3 py-1.5 transition ${isActive ? "active" : ""}`
                 }
               >
                 {item.label}
