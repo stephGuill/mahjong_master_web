@@ -69,6 +69,10 @@ body {
       rgba(248, 239, 223, 0.8) 52px
     );
 }
+  /* Vercel build probe: harmless selector used to force a fresh CSS asset hash. */
+  .vercel-build-probe {
+    outline-color: transparent;
+  }
 
 .stack-8 {
   display: grid;
@@ -2564,7 +2568,18 @@ body.dark .worldcup-room-table tbody td * {
 }
 
 body.dark .worldcup-room-table tbody td {
-  font-weight: 600;
+  color: #fff7ee !important;
+  font-weight: 700;
+  opacity: 1 !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+body.dark .worldcup-room-table tbody tr {
+  background: rgba(6, 8, 18, 0.66);
+}
+
+body.dark .worldcup-room-table tbody tr:nth-child(even) {
+  background: rgba(12, 15, 28, 0.72);
 }
 
 body.dark .worldcup-room-table thead th {
