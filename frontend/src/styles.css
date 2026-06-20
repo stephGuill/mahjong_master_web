@@ -2572,6 +2572,8 @@ body.dark .worldcup-room-table tbody td {
   font-weight: 700;
   opacity: 1 !important;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+  -webkit-text-fill-color: #fff7ee;
+  background: rgba(7, 9, 20, 0.78);
 }
 
 body.dark .worldcup-room-table tbody tr {
@@ -2580,6 +2582,12 @@ body.dark .worldcup-room-table tbody tr {
 
 body.dark .worldcup-room-table tbody tr:nth-child(even) {
   background: rgba(12, 15, 28, 0.72);
+}
+
+body.dark .worldcup-room-table tbody td:first-child,
+body.dark .worldcup-room-table tbody td:first-child * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
 }
 
 body.dark .worldcup-room-table thead th {
