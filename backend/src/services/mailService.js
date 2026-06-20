@@ -18,15 +18,65 @@ function buildTransport() {
     return null;
   }
 
-  return nodemailer.createTransport({
+  return nodemailer.createTransport(buildTransportOptions({
     host,
     port: Number(process.env.SMTP_PORT || 587),
     secure: String(process.env.SMTP_SECURE || "false") === "true",
+    user,
+    pass: process.env.SMTP_PASS || ""
+  }));
+}
+
+function buildTransportOptions({ host, port, secure, user, pass }) {
+  return {
+    host,
+    port,
+    secure,
     auth: {
       user,
-      pass: process.env.SMTP_PASS || ""
+      pass
+    },
+    connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT_MS || 15000),
+    greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT_MS || 10000),
+    socketTimeout: Number(process.env.SMTP_SOCKET_TIMEOUT_MS || 20000)
+  };
+}
+
+function isTransportTimeoutError(error) {
+  return ["ETIMEDOUT", "ESOCKET", "ECONNECTION"].includes(error?.code);
+}
+
+async function sendMailWithFailover(primaryTransport, message) {
+  try {
+    await primaryTransport.sendMail(message);
+    return;
+  } catch (error) {
+    const host = String(process.env.SMTP_HOST || "").toLowerCase();
+    const primaryPort = Number(process.env.SMTP_PORT || 587);
+    const primarySecure = String(process.env.SMTP_SECURE || "false") === "true";
+
+    const canRetryWithGmail465 =
+      host === "smtp.gmail.com" &&
+      isTransportTimeoutError(error) &&
+      primaryPort === 587 &&
+      primarySecure === false;
+
+    if (!canRetryWithGmail465) {
+      throw error;
     }
-  });
+
+    const fallbackTransport = nodemailer.createTransport(
+      buildTransportOptions({
+        host,
+        port: 465,
+        secure: true,
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS || ""
+      })
+    );
+
+    await fallbackTransport.sendMail(message);
+  }
 }
 
 /**
@@ -67,7 +117,7 @@ export async function sendVerificationEmail({ to, username, verifyUrl }) {
     return;
   }
 
-  await transport.sendMail({
+  await sendMailWithFailover(transport, {
     from,
     to,
     subject,
@@ -130,7 +180,7 @@ export async function sendFriendInviteEmail({
     return;
   }
 
-  await transport.sendMail({
+  await sendMailWithFailover(transport, {
     from,
     to,
     subject,
