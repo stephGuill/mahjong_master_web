@@ -963,7 +963,7 @@ export default function MahjongBoard({
         observer.disconnect();
       }
     };
-  }, [columnCount]);
+  }, [columnCount, level]);
 
   const bestLocalScore = Number(localStorage.getItem(bestLocalStorageKey) || 0);
   const profileLabel =
