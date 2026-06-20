@@ -224,7 +224,7 @@ export default function AdminPage() {
   }
 
   return (
-    <section className="card space-y-4">
+    <section className="card space-y-4 admin-console">
       <header className="space-y-2">
         <h1 className="section-title">Console Admin</h1>
         <p className="status-text text-sm">Gestion des questions quiz: creer, modifier, supprimer.</p>

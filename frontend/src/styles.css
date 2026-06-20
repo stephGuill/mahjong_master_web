@@ -187,7 +187,30 @@ body {
 }
 
 .status-text {
-  color: rgba(43, 26, 18, 0.78);
+  color: rgba(43, 26, 18, 0.9);
+}
+
+.theme-accent-text {
+  color: #0f4d47;
+}
+
+.theme-wood-text {
+  color: #6f3d22;
+}
+
+.password-visibility-btn {
+  color: #b45309;
+}
+
+.password-visibility-btn:hover {
+  color: #92400e;
+}
+
+.panel-dark .status-text,
+.core-stage .status-text,
+.hud-card .status-text,
+.mobile-sticky-actions .status-text {
+  color: rgba(255, 239, 205, 0.92);
 }
 
 .tile-raise {
@@ -1862,6 +1885,8 @@ body {
   --wc-secondary: #ffffff;
   --wc-accent: #d92632;
   --wc-text: #10213c;
+  --wc-ui-text: #16233c;
+  --wc-ui-text-muted: rgba(22, 35, 60, 0.86);
 }
 
 .worldcup-hero {
@@ -1896,9 +1921,21 @@ body {
   border: 2px solid var(--wc-primary);
   border-radius: 16px;
   padding: 10px 12px;
-  color: var(--wc-text);
+  color: var(--wc-ui-text);
   background:
     linear-gradient(120deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72));
+}
+
+.worldcup-country-banner .font-semibold,
+.worldcup-country-banner .text-sm,
+.worldcup-country-banner p {
+  color: var(--wc-ui-text) !important;
+}
+
+.worldcup-country-banner .opacity-80,
+.worldcup-country-banner .opacity-85 {
+  opacity: 1 !important;
+  color: var(--wc-ui-text) !important;
 }
 
 .worldcup-team-sheet {
@@ -1917,6 +1954,7 @@ body {
   border-radius: 14px;
   padding: 10px 12px;
   background: rgba(255, 255, 255, 0.72);
+  color: var(--wc-ui-text);
 }
 
 .worldcup-team-label {
@@ -1925,13 +1963,13 @@ body {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--wc-primary);
+  color: var(--wc-ui-text);
 }
 
 .worldcup-team-value {
   margin: 0;
   font-weight: 700;
-  color: var(--wc-text);
+  color: var(--wc-ui-text);
 }
 
 .worldcup-kit-value {
@@ -1963,7 +2001,7 @@ body {
   padding: 12px 14px;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(237, 242, 250, 0.9));
-  color: var(--wc-text, #16233c);
+  color: var(--wc-ui-text);
 }
 
 .worldcup-registrations-board {
@@ -1973,6 +2011,57 @@ body {
   border-radius: 18px;
   padding: 14px;
   background: rgba(255, 255, 255, 0.74);
+  color: var(--wc-ui-text);
+}
+
+.worldcup-data-table,
+.worldcup-room-table {
+  color: var(--wc-ui-text);
+}
+
+.tournament-room-table {
+  color: #2f2419;
+}
+
+.tournament-room-head th {
+  color: #7a4718;
+  font-weight: 700;
+}
+
+.tournament-room-table tbody tr {
+  border-color: rgba(122, 71, 24, 0.22);
+}
+
+.tournament-room-table td,
+.tournament-room-table th {
+  color: inherit;
+}
+
+.worldcup-data-table th,
+.worldcup-room-table th,
+.worldcup-data-table td,
+.worldcup-room-table td {
+  color: var(--wc-ui-text) !important;
+}
+
+.worldcup-data-table tbody tr,
+.worldcup-room-table tbody tr {
+  border-color: rgba(22, 35, 60, 0.2) !important;
+}
+
+.worldcup-data-table td,
+.worldcup-room-table td {
+  color: var(--wc-ui-text);
+}
+
+.worldcup-room-active {
+  color: var(--wc-ui-text);
+}
+
+.worldcup-room-active .status-text,
+.worldcup-registrations-board .status-text,
+.worldcup-registration-status .status-text {
+  color: var(--wc-ui-text-muted);
 }
 
 .worldcup-mini-chip {
@@ -2002,6 +2091,39 @@ body {
   font-weight: 700;
   color: var(--wc-primary);
   background: rgba(255, 255, 255, 0.88);
+}
+
+.admin-console {
+  --admin-ui-text: #2f2419;
+  --admin-ui-muted: rgba(76, 54, 31, 0.86);
+}
+
+.admin-console .rounded-2xl.border.border-amber-800\/20 {
+  color: var(--admin-ui-text);
+}
+
+.admin-console .rounded-2xl.border.border-amber-800\/20 p,
+.admin-console .rounded-2xl.border.border-amber-800\/20 span,
+.admin-console .rounded-2xl.border.border-amber-800\/20 strong {
+  color: inherit;
+}
+
+.admin-console table {
+  color: var(--admin-ui-text);
+}
+
+.admin-console thead th {
+  color: #7a4718;
+  font-weight: 700;
+}
+
+.admin-console tbody tr {
+  border-color: rgba(122, 71, 24, 0.22);
+}
+
+.admin-console td,
+.admin-console th {
+  color: inherit;
 }
 
 .worldcup-podium-stage {
@@ -2262,7 +2384,23 @@ body.dark .section-title {
 }
 
 body.dark .status-text {
-  color: rgba(240, 220, 196, 0.8);
+  color: rgba(245, 226, 202, 0.92);
+}
+
+body.dark .theme-accent-text {
+  color: #79e4cd;
+}
+
+body.dark .theme-wood-text {
+  color: #f2c993;
+}
+
+body.dark .password-visibility-btn {
+  color: #f4c276;
+}
+
+body.dark .password-visibility-btn:hover {
+  color: #fde3b0;
 }
 
 body.dark .input-field {
@@ -2315,6 +2453,34 @@ body.dark .text-amber-900 {
   color: rgba(230, 190, 140, 0.9);
 }
 
+body.dark .text-amber-800 {
+  color: rgba(238, 204, 160, 0.92);
+}
+
+body.dark .text-amber-700 {
+  color: rgba(245, 214, 172, 0.94);
+}
+
+body.dark .text-amber-950\/70 {
+  color: rgba(242, 220, 192, 0.82);
+}
+
+body.dark .text-amber-950\/85 {
+  color: rgba(245, 224, 196, 0.9);
+}
+
+body.dark .text-emerald-900 {
+  color: #97f0da;
+}
+
+body.dark .text-emerald-800 {
+  color: #7de3c3;
+}
+
+body.dark .text-red-800 {
+  color: #fca5a5;
+}
+
 body.dark .border-amber-800\/20 {
   border-color: rgba(160, 100, 40, 0.28);
 }
@@ -2325,6 +2491,11 @@ body.dark .worldcup-hero {
     radial-gradient(circle at 10% 8%, rgba(40, 40, 60, 0.72), transparent 38%),
     radial-gradient(circle at 92% 12%, rgba(100, 20, 30, 0.2), transparent 36%),
     linear-gradient(155deg, #0e1220, #1a1620);
+}
+
+body.dark .worldcup-page-shell {
+  --wc-ui-text: #eee9f8;
+  --wc-ui-text-muted: rgba(238, 233, 248, 0.88);
 }
 
 body.dark .worldcup-kicker {
@@ -2339,12 +2510,70 @@ body.dark .worldcup-registrations-board {
   color: rgba(220, 210, 240, 0.9);
 }
 
+body.dark .worldcup-country-banner {
+  background:
+    linear-gradient(120deg, rgba(20, 16, 28, 0.92), rgba(30, 22, 40, 0.88));
+  border-color: rgba(140, 180, 240, 0.5);
+}
+
 body.dark .worldcup-team-label {
-  color: rgba(100, 160, 230, 0.9);
+  color: var(--wc-ui-text);
 }
 
 body.dark .worldcup-team-value {
-  color: rgba(220, 210, 240, 0.9);
+  color: var(--wc-ui-text);
+}
+
+body.dark .worldcup-data-table,
+body.dark .worldcup-room-table,
+body.dark .worldcup-room-active {
+  color: var(--wc-ui-text);
+}
+
+body.dark .tournament-room-table {
+  color: rgba(238, 233, 248, 0.92);
+}
+
+body.dark .tournament-room-head th {
+  color: #f6d8a7;
+}
+
+body.dark .tournament-room-table tbody tr {
+  border-color: rgba(230, 220, 248, 0.22);
+}
+
+body.dark .tournament-room-table .text-slate-500 {
+  color: rgba(238, 233, 248, 0.7) !important;
+}
+
+body.dark .worldcup-data-table td,
+body.dark .worldcup-room-table td {
+  color: var(--wc-ui-text);
+}
+
+body.dark .worldcup-data-table th,
+body.dark .worldcup-room-table th,
+body.dark .worldcup-data-table td,
+body.dark .worldcup-room-table td {
+  color: var(--wc-ui-text) !important;
+}
+
+body.dark .worldcup-room-table tbody td,
+body.dark .worldcup-room-table tbody td * {
+  color: #f2ecff !important;
+}
+
+body.dark .worldcup-room-table tbody td {
+  font-weight: 600;
+}
+
+body.dark .worldcup-room-table thead th {
+  color: #f6d8a7 !important;
+}
+
+body.dark .worldcup-data-table tbody tr,
+body.dark .worldcup-room-table tbody tr {
+  border-color: rgba(230, 220, 248, 0.22) !important;
 }
 
 body.dark .worldcup-counter-chip,
@@ -2352,6 +2581,33 @@ body.dark .worldcup-mini-chip {
   background: rgba(10, 20, 50, 0.7);
   border-color: rgba(100, 140, 200, 0.3);
   color: rgba(140, 180, 240, 0.9);
+}
+
+body.dark .admin-console {
+  --admin-ui-text: rgba(238, 233, 248, 0.94);
+  --admin-ui-muted: rgba(238, 233, 248, 0.78);
+}
+
+body.dark .admin-console .status-text {
+  color: var(--admin-ui-muted);
+}
+
+body.dark .admin-console .rounded-2xl.border.border-amber-800\/20 {
+  background: rgba(18, 14, 10, 0.85);
+  border-color: rgba(100, 140, 200, 0.28);
+  color: var(--admin-ui-text);
+}
+
+body.dark .admin-console table {
+  color: var(--admin-ui-text);
+}
+
+body.dark .admin-console thead th {
+  color: #f6d8a7;
+}
+
+body.dark .admin-console tbody tr {
+  border-color: rgba(230, 220, 248, 0.22);
 }
 
 body.dark .mobile-sidebar {

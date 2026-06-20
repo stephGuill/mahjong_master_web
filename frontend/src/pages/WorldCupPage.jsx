@@ -406,9 +406,9 @@ export default function WorldCupPage() {
           {registrationStatus && <p className="status-text text-sm">{registrationStatus}</p>}
           {registrations.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
+              <table className="worldcup-data-table min-w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-amber-800/20 text-amber-900">
+                  <tr className="border-b border-amber-800/20">
                     <th className="py-2">Pays</th>
                     <th className="py-2">Compteur pays</th>
                     <th className="py-2">Inscrit</th>
@@ -469,7 +469,7 @@ export default function WorldCupPage() {
             </div>
           </form>
 
-          <div className="rounded-2xl border border-amber-800/20 bg-amber-50/70 p-3">
+          <div className="worldcup-room-active rounded-2xl border border-amber-800/20 bg-amber-50/70 p-3">
             <p className="font-semibold text-amber-950">Salle active</p>
             <p className="status-text mt-1 text-sm">
               Code: <strong>{activeWcRoom}</strong>
@@ -485,9 +485,9 @@ export default function WorldCupPage() {
 
         {wcLobby.players.length > 0 && (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="worldcup-room-table w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-amber-200 text-amber-900">
+                <tr className="border-b border-amber-200">
                   <th className="py-2">Joueur</th>
                   <th className="py-2">Pays</th>
                   <th className="py-2">Score</th>
