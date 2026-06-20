@@ -59,6 +59,8 @@ Application full-stack basee sur ton brief: Mahjong revisite avec quiz developpe
 - SMTP_PASS=ta_cle_smtp_brevo
 - MAIL_FROM=no-reply@ton-domaine
 - Pour forcer l'envoi reel (pas fallback local): INVITE_DEV_FALLBACK=false
+- En secours si SMTP tombe: ALLOW_VERIFICATION_LINK_IN_RESPONSE=true
+- Attention: ce mode degrade la garantie de possession d'email; a activer seulement temporairement.
 - Redemarrer l'API apres toute modification du fichier .env
 
 ### 2) Frontend
@@ -182,6 +184,7 @@ Note actuelle projet: le front est aussi deployee sur Vercel.
 - `CORS_ORIGIN` = URL Netlify (ex: `https://mahjong-master-web.netlify.app`)
 - `APP_URL` = URL Netlify
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`
+- Option de secours temporaire (si SMTP indisponible): `ALLOW_VERIFICATION_LINK_IN_RESPONSE=true`
 - URL backend finale attendue: `https://mahjong-master-api.onrender.com`
 
 1. Base de donnees
