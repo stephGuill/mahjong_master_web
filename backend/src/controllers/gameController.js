@@ -40,6 +40,19 @@ function normalizeWorldCupCountryCode(raw) {
   return "";
 }
 
+function isRecoverableWorldCupReadError(error) {
+  const code = String(error?.code || "").toUpperCase();
+  const message = String(error?.message || "");
+
+  // Local/dev fallback: DB offline or table not yet migrated should not break
+  // the public registrations feed in frontend.
+  if (code === "ECONNREFUSED" || code === "42P01") {
+    return true;
+  }
+
+  return message.includes("ECONNREFUSED") || message.includes("relation \"worldcup_registrations\" does not exist");
+}
+
 /**
  * Enregistre une partie terminee puis met a jour le meilleur score utilisateur.
  * @param {import('express').Request & { user?: { id?: number } }} req
@@ -133,6 +146,9 @@ export async function getWorldCupRegistrationList(req, res, next) {
     const rows = await getWorldCupRegistrations(limit);
     return res.json(rows);
   } catch (error) {
+    if (isRecoverableWorldCupReadError(error)) {
+      return res.json([]);
+    }
     return next(error);
   }
 }
