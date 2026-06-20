@@ -2,7 +2,8 @@
   "name": "app-web-mahjong",
   "private": true,
   "workspaces": [
-    "backend"
+    "backend",
+    "frontend"
   ],
   "scripts": {
     "dev": "npm run dev --workspace backend",
