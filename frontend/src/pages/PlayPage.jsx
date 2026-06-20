@@ -226,9 +226,9 @@ export default function PlayPage() {
         </div>
 
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="tournament-room-table w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-amber-200 text-amber-900">
+              <tr className="tournament-room-head border-b border-amber-200">
                 <th className="py-2">Joueur</th>
                 <th className="py-2">Pays</th>
                 <th className="py-2">Score live</th>
