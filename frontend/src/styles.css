@@ -69,6 +69,10 @@ body {
       rgba(248, 239, 223, 0.8) 52px
     );
 }
+  /* Vercel build probe: harmless selector used to force a fresh CSS asset hash. */
+  .vercel-build-probe {
+    outline-color: transparent;
+  }
 
 .stack-8 {
   display: grid;
